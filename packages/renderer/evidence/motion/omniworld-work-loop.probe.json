@@ -2,9 +2,9 @@
   "inspectedBy": "Chromium 157.0.8103.78",
   "fullTimelineDecoded": true,
   "mimeType": "video/webm;codecs=vp9",
-  "duration": 6.918,
+  "duration": 6.893,
   "width": 1280,
   "height": 720,
-  "decodedFrames": 170,
-  "bytes": 2254307
+  "decodedFrames": 176,
+  "bytes": 2329929
 }

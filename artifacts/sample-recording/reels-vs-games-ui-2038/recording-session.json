@@ -1,0 +1,81 @@
+{
+  "formatVersion": 1,
+  "sessionId": "rec-c17f5984-af4f-4969-a1bf-432628a90a79",
+  "createdAt": "2026-11-15T21:30:40.742Z",
+  "scenarioId": "reels-vs-games",
+  "branchId": "paired-common-checkpoint",
+  "startingTick": 0,
+  "startingWorldYear": 2038,
+  "recorder": "electron-capture-ffmpeg",
+  "frameRate": 5,
+  "segmentSeconds": 2,
+  "segments": [
+    {
+      "ordinal": 0,
+      "path": "segments\\segment-000.mp4",
+      "startMs": 0,
+      "endMs": 2000,
+      "frames": 10,
+      "status": "finalized"
+    },
+    {
+      "ordinal": 1,
+      "path": "segments\\segment-001.mp4",
+      "startMs": 2000,
+      "endMs": 4000,
+      "frames": 10,
+      "status": "finalized"
+    },
+    {
+      "ordinal": 2,
+      "path": "segments\\segment-002.mp4",
+      "startMs": 4000,
+      "endMs": 6000,
+      "frames": 10,
+      "status": "finalized"
+    },
+    {
+      "ordinal": 3,
+      "path": "segments\\segment-003.mp4",
+      "startMs": 6000,
+      "endMs": 8000,
+      "frames": 10,
+      "status": "finalized"
+    },
+    {
+      "ordinal": 4,
+      "path": "segments\\segment-004.mp4",
+      "startMs": 8000,
+      "endMs": 10000,
+      "frames": 10,
+      "status": "finalized"
+    },
+    {
+      "ordinal": 5,
+      "path": "segments\\segment-005.mp4",
+      "startMs": 10000,
+      "endMs": 10600,
+      "frames": 3,
+      "status": "finalized"
+    }
+  ],
+  "bookmarks": [
+    {
+      "id": "bookmark-020b9a97-60d2-480c-8105-03c2dafd8ef1",
+      "createdAt": "2026-11-15T21:31:01.195Z",
+      "presentationMilliseconds": 20407,
+      "tick": 39,
+      "worldYear": 2038,
+      "eventId": "left-evt-000018-0101",
+      "note": "Lumen: post viewed",
+      "sourceFrame": 34,
+      "mediaMilliseconds": 6800
+    }
+  ],
+  "recoveryNotes": [],
+  "masterPath": "master.mp4",
+  "highlightPaths": [
+    "highlight-01.mp4"
+  ],
+  "stoppedAt": "2026-11-15T21:31:16.570Z"
+}

@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "required": { "background_composite": 4 },
+  "assets": [
+    { "id": "regional-valley", "category": "background_composite", "path": "evidence/screenshots/01-regional-valley.png", "visual_review": "pass", "review_notes": "Regional capture shows a continuous ridge, river, fields, paths, two named settlements, and readable geographic hierarchy." },
+    { "id": "settlement-valley", "category": "background_composite", "path": "evidence/screenshots/02-settlement-valley.png", "visual_review": "pass", "review_notes": "Settlement capture shows streets, farms, workshops, houses, vegetation, residents, smoke, and river context without editor chrome." },
+    { "id": "closeup-work", "category": "background_composite", "path": "evidence/screenshots/03-closeup-work.png", "visual_review": "pass", "review_notes": "Close capture shows connected full-body workers, planted feet, two-hand tool contact, an attached tool head, depleted banks, and stressed crops." },
+    { "id": "synchronized-cities", "category": "background_composite", "path": "evidence/screenshots/04-synchronized-cities.png", "visual_review": "pass", "review_notes": "Paired capture fits both full city plans with matched streets and distinguishes homes, shops, creator loft, and game studio." },
+    { "id": "resident-rig", "category": "character_rig", "path": "src/rig/character-rig.ts", "visual_review": "pass", "review_notes": "Reviewed against the close capture: hip, knees, ankles, torso, neck and head remain connected and both foot targets stay on the ground line." },
+    { "id": "environment-rig", "category": "environment_rig", "path": "src/rig/environment-rig.ts", "visual_review": "pass", "review_notes": "Wind, smoke and water timing functions use one world-direction convention and remain visibly subordinate to residents." },
+    { "id": "tool-rig", "category": "prop_rig", "path": "src/rig/tool-rig.ts", "visual_review": "pass", "review_notes": "Both hands are solved from the same handle pivot and the tool head stays attached across anticipation, impact and recovery." },
+    { "id": "character-motion", "category": "character_motion_proof", "path": "evidence/motion/omniworld-work-loop.webm", "visual_review": "pass", "review_notes": "Full encoded interval decoded and played through; walking feet remain grounded and the two-handed tool loop retains joint and prop continuity." },
+    { "id": "environment-motion", "category": "environment_motion_proof", "path": "evidence/motion/omniworld-environment-loop.webm", "visual_review": "pass", "review_notes": "Full encoded interval decoded and played through; current marks, vegetation lean, and smoke all preserve the supplied eastward wind direction." },
+    { "id": "standalone-preview", "category": "standalone_preview", "path": "index.html", "visual_review": "pass", "review_notes": "Standalone preview loads the caller-owned canvas, accessible camera presets, clean capture query, and fixture-only development entry point." },
+    { "id": "performance-report", "category": "performance_report", "path": "evidence/performance.json", "visual_review": "pass", "review_notes": "Measured Chromium evidence records the implemented 50,000-resident regional scene rather than an extrapolated result." },
+    { "id": "api-contract", "category": "api_contract", "path": "README.md", "visual_review": "pass", "review_notes": "Embedding documentation names the exact mount, render, camera, picking and disposal API plus the read-only snapshot adapter boundary." }
+  ]
+}

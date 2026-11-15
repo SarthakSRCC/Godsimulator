@@ -1,0 +1,53 @@
+{
+  "source": "..\\..\\..\\..\\Videos\\OmniWorld\\rec-c17f5984-af4f-4969-a1bf-432628a90a79",
+  "sessionId": "rec-c17f5984-af4f-4969-a1bf-432628a90a79",
+  "scenarioId": "reels-vs-games",
+  "seed": 2038,
+  "recordedWallClockMs": 35828,
+  "droppedFramesObservedInUi": 39,
+  "master": {
+    "programs": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "width": 1782,
+        "height": 974,
+        "avg_frame_rate": "5/1"
+      }
+    ],
+    "format": {
+      "duration": "10.600000",
+      "size": "667686"
+    }
+  },
+  "highlights": [
+    {
+      "programs": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1782,
+          "height": 974,
+          "avg_frame_rate": "5/1"
+        }
+      ],
+      "format": {
+        "duration": "2.000000",
+        "size": "133850"
+      }
+    }
+  ],
+  "bookmarks": [
+    {
+      "id": "bookmark-020b9a97-60d2-480c-8105-03c2dafd8ef1",
+      "createdAt": "2026-11-15T21:31:01.195Z",
+      "presentationMilliseconds": 20407,
+      "tick": 39,
+      "worldYear": 2038,
+      "eventId": "left-evt-000018-0101",
+      "note": "Lumen: post viewed",
+      "sourceFrame": 34,
+      "mediaMilliseconds": 6800
+    }
+  ]
+}

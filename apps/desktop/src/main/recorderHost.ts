@@ -8,8 +8,17 @@ import type { BookmarkInput, RecordingState, StartRecordingInput } from "../shar
 
 const FRAME_RATE = 5;
 const SEGMENT_SECONDS = 2;
+const encoderPath = (): string | null => ffmpegPath ? (app.isPackaged ? ffmpegPath.replace("app.asar", "app.asar.unpacked") : ffmpegPath) : null;
 interface FrameEntry { frame: number; presentationTimestampMs: number; capturedAt: string; segmentOrdinal: number; }
-interface BookmarkRecord extends BookmarkInput { id: string; createdAt: string; presentationMilliseconds: number; }
+interface BookmarkRecord extends BookmarkInput {
+  id: string;
+  createdAt: string;
+  /** Wall-clock position in the capture session. This remains authoritative even while simulation ticks are paused. */
+  presentationMilliseconds: number;
+  /** Position of the nearest captured frame in the encoded constant-frame-rate media. */
+  mediaMilliseconds?: number;
+  sourceFrame?: number;
+}
 interface SegmentRecord { ordinal: number; path: string; startMs: number; endMs: number; frames: number; status: "finalized" | "incomplete"; error?: string; }
 interface SessionManifest {
   formatVersion: 1; sessionId: string; createdAt: string; scenarioId: string; branchId: string; seed?: string;
@@ -17,9 +26,9 @@ interface SessionManifest {
   stoppedAt?: string; segments: SegmentRecord[]; bookmarks: BookmarkRecord[]; masterPath?: string; highlightPaths?: string[]; recoveryNotes: string[];
 }
 
-const idleState = (): RecordingState => ({ status: "idle", health: ffmpegPath ? "ready" : "unavailable", elapsedMilliseconds: 0, droppedFrames: 0,
-  encoder: { attached: Boolean(ffmpegPath), name: ffmpegPath ? "Bundled FFmpeg" : "FFmpeg unavailable", achievedSettings: ffmpegPath ? `${FRAME_RATE} fps H.264 MP4, ${SEGMENT_SECONDS}s segments` : "Unavailable" },
-  message: ffmpegPath ? "Ready to capture the real OmniWorld window." : "The bundled encoder was not found." });
+const idleState = (): RecordingState => ({ status: "idle", health: encoderPath() ? "ready" : "unavailable", elapsedMilliseconds: 0, droppedFrames: 0,
+  encoder: { attached: Boolean(encoderPath()), name: encoderPath() ? "Bundled FFmpeg" : "FFmpeg unavailable", achievedSettings: encoderPath() ? `${FRAME_RATE} fps H.264 MP4, ${SEGMENT_SECONDS}s segments` : "Unavailable" },
+  message: encoderPath() ? "Ready to capture the real OmniWorld window." : "The bundled encoder was not found." });
 
 async function run(command: string, args: string[]): Promise<void> {
   await new Promise<void>((resolve, reject) => {
@@ -27,6 +36,12 @@ async function run(command: string, args: string[]): Promise<void> {
     child.stderr.setEncoding("utf8"); child.stderr.on("data", (chunk: string) => { errorText += chunk; });
     child.once("error", reject); child.once("close", (code) => code === 0 ? resolve() : reject(new Error(errorText.slice(-1200) || `Encoder exited ${code}`)));
   });
+}
+
+function nearestFrame(entries: FrameEntry[], presentationMilliseconds: number): FrameEntry | undefined {
+  return entries.reduce<FrameEntry | undefined>((nearest, entry) => !nearest
+    || Math.abs(entry.presentationTimestampMs - presentationMilliseconds) < Math.abs(nearest.presentationTimestampMs - presentationMilliseconds)
+    ? entry : nearest, undefined);
 }
 
 export class RecorderHost {
@@ -40,7 +55,7 @@ export class RecorderHost {
     if (this.state.status === "recording" || this.state.status === "starting") throw new Error("A recording session is already active.");
     this.state = { ...idleState(), status: "starting", message: "Creating capture session…" };
     if (process.env.OMNIWORLD_FORCE_RECORDING_ERROR === "1") { this.state = { ...idleState(), status: "error", health: "unavailable", message: "Development fault: the recorder host rejected session creation." }; throw new Error(this.state.message); }
-    if (!ffmpegPath) throw new Error("Bundled FFmpeg is unavailable.");
+    if (!encoderPath()) throw new Error("Bundled FFmpeg is unavailable.");
     const sessionId = `rec-${randomUUID()}`; const startedAt = new Date().toISOString(); const exportRoot = process.env.OMNIWORLD_TEST_EXPORT_ROOT ?? join(app.getPath("videos"), "OmniWorld");
     const outputFolder = join(exportRoot, sessionId); await mkdir(join(outputFolder, "frames"), { recursive: true }); await mkdir(join(outputFolder, "segments"), { recursive: true });
     this.window = window; this.frame = 0; this.startedEpoch = Date.now();
@@ -71,23 +86,43 @@ export class RecorderHost {
     return this.state;
   }
   private async encodeSegmentsAndExports(): Promise<void> {
-    if (!this.manifest || !this.state.outputFolder || !ffmpegPath) return;
+    const ffmpeg = encoderPath();
+    if (!this.manifest || !this.state.outputFolder || !ffmpeg) return;
     const framesPerSegment = FRAME_RATE * SEGMENT_SECONDS; const segmentCount = Math.ceil(this.frame / framesPerSegment); const good: string[] = [];
     for (let ordinal = 0; ordinal < segmentCount; ordinal += 1) {
       const start = ordinal * framesPerSegment; const count = Math.min(framesPerSegment, this.frame - start); const output = join(this.state.outputFolder, "segments", `segment-${String(ordinal).padStart(3, "0")}.mp4`);
       try {
         if (process.env.OMNIWORLD_FORCE_ENCODER_FAIL_AFTER_SEGMENT === "1" && ordinal === 0) throw new Error("Injected encoder termination; subsequent segments recovered.");
-        await run(ffmpegPath, ["-y", "-framerate", String(FRAME_RATE), "-start_number", String(start), "-i", join(this.state.outputFolder, "frames", "frame-%06d.png"), "-frames:v", String(count), "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-g", String(FRAME_RATE * 2), output]);
+        await run(ffmpeg, ["-y", "-framerate", String(FRAME_RATE), "-start_number", String(start), "-i", join(this.state.outputFolder, "frames", "frame-%06d.png"), "-frames:v", String(count), "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-g", String(FRAME_RATE * 2), output]);
         this.manifest.segments.push({ ordinal, path: output, startMs: ordinal * SEGMENT_SECONDS * 1000, endMs: (ordinal * framesPerSegment + count) / FRAME_RATE * 1000, frames: count, status: "finalized" }); good.push(output);
       } catch (error) { const message = error instanceof Error ? error.message : String(error); this.manifest.segments.push({ ordinal, path: output, startMs: ordinal * SEGMENT_SECONDS * 1000, endMs: (ordinal * framesPerSegment + count) / FRAME_RATE * 1000, frames: count, status: "incomplete", error: message }); this.manifest.recoveryNotes.push(`Segment ${ordinal} unavailable: ${message}`); }
     }
     if (!good.length) throw new Error("No recording segment survived encoding.");
     const listPath = join(this.state.outputFolder, "segments.txt"); await writeFile(listPath, good.map((path) => `file '${path.replaceAll("'", "'\\''")}'`).join("\n") + "\n", "utf8");
-    const master = join(this.state.outputFolder, "master.mp4"); await run(ffmpegPath, ["-y", "-f", "concat", "-safe", "0", "-i", listPath, "-c", "copy", "-movflags", "+faststart", master]); this.manifest.masterPath = master;
+    const master = join(this.state.outputFolder, "master.mp4"); await run(ffmpeg, ["-y", "-f", "concat", "-safe", "0", "-i", listPath, "-c", "copy", "-movflags", "+faststart", master]); this.manifest.masterPath = master;
+    await run(ffmpeg, ["-v", "error", "-i", master, "-map", "0:v:0", "-f", "null", "-"]);
+    const frameRows = (await readFile(join(this.state.outputFolder, "frame-index.ndjson"), "utf8"))
+      .split(/\r?\n/u).filter(Boolean).map((row) => JSON.parse(row) as FrameEntry);
+    const finalizedSegments = this.manifest.segments.filter((segment) => segment.status === "finalized");
+    const finalizedOrdinals = new Set(finalizedSegments.map((segment) => segment.ordinal));
+    const encodedFrameOffset = (entry: FrameEntry): number => finalizedSegments
+      .filter((segment) => segment.ordinal < entry.segmentOrdinal)
+      .reduce((total, segment) => total + segment.frames, 0)
+      + (entry.frame - entry.segmentOrdinal * framesPerSegment);
     const highlights: string[] = [];
-    for (let index = 0; index < this.manifest.bookmarks.length; index += 1) { const bookmark = this.manifest.bookmarks[index]!; const output = join(this.state.outputFolder, `highlight-${String(index + 1).padStart(2, "0")}.mp4`); const start = Math.max(0, bookmark.presentationMilliseconds / 1000 - .6); await run(ffmpegPath, ["-y", "-ss", start.toFixed(3), "-i", master, "-t", "2", "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", output]); highlights.push(output); }
+    for (let index = 0; index < this.manifest.bookmarks.length; index += 1) {
+      const bookmark = this.manifest.bookmarks[index]!;
+      const frameEntry = nearestFrame(frameRows.filter((entry) => finalizedOrdinals.has(entry.segmentOrdinal)), bookmark.presentationMilliseconds);
+      bookmark.sourceFrame = frameEntry?.frame ?? 0;
+      bookmark.mediaMilliseconds = frameEntry ? (encodedFrameOffset(frameEntry) / FRAME_RATE) * 1000 : 0;
+      const output = join(this.state.outputFolder, `highlight-${String(index + 1).padStart(2, "0")}.mp4`);
+      const start = Math.max(0, bookmark.mediaMilliseconds / 1000 - .6);
+      await run(ffmpeg, ["-y", "-ss", start.toFixed(3), "-i", master, "-t", "2", "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-movflags", "+faststart", output]);
+      await run(ffmpeg, ["-v", "error", "-i", output, "-map", "0:v:0", "-f", "null", "-"]);
+      highlights.push(output);
+    }
     this.manifest.highlightPaths = highlights;
-    await writeFile(join(this.state.outputFolder, "chapters.txt"), this.manifest.bookmarks.map((item) => `${(item.presentationMilliseconds / 1000).toFixed(3)} ${item.note} [event=${item.eventId ?? "manual"} tick=${item.tick}]`).join("\n") + "\n", "utf8");
+    await writeFile(join(this.state.outputFolder, "chapters.txt"), this.manifest.bookmarks.map((item) => `${((item.mediaMilliseconds ?? 0) / 1000).toFixed(3)} ${item.note} [event=${item.eventId ?? "manual"} tick=${item.tick} capture=${(item.presentationMilliseconds / 1000).toFixed(3)}s]`).join("\n") + "\n", "utf8");
     await writeFile(join(this.state.outputFolder, "VERIFICATION.md"), `# OmniWorld recording ${this.manifest.sessionId}\n\nMaster: ${master}\n\nSegments: ${this.manifest.segments.length}\n\nBookmarks: ${this.manifest.bookmarks.length}\n\nPresentation timestamps come from captured wall-clock frames, independently of simulation pause or tick rate.\n`, "utf8");
   }
   async addBookmark(input: BookmarkInput): Promise<RecordingState> {

@@ -8,6 +8,9 @@ import type {
   RendererSnapshot,
   ResidentSnapshot
 } from "./types";
+import { solveCharacterPose } from "./rig/character-rig";
+import { smokePosition, vegetationSway, waterDashOffset } from "./rig/environment-rig";
+import { solveToolPose } from "./rig/tool-rig";
 
 type DetailTier = RendererMetrics["detailTier"];
 type CameraState = { x: number; y: number; zoom: number };
@@ -160,7 +163,7 @@ class WorldRenderer implements RendererController {
     const p95 = sorted[Math.max(0, Math.ceil(sorted.length * 0.95) - 1)] ?? 0;
     return {
       backend: "canvas2d",
-      fallback: this.lowPowerFallback ? "canvas2d-no-shadows" : "none",
+      fallback: this.lowPowerFallback ? "canvas2d-reduced-atmospherics" : "none",
       frameCount: sorted.length,
       averageFrameMs: Number(average.toFixed(3)),
       p95FrameMs: Number(p95.toFixed(3)),
@@ -297,7 +300,7 @@ class WorldRenderer implements RendererController {
       this.drawCityGround(index, snapshot, time);
       this.drawCityRoads();
       this.drawCityBlocks(index, snapshot, time);
-      this.drawResidents(snapshot, time, city?.id);
+      this.drawResidents(snapshot, time, city?.id, viewport);
       this.ctx.restore();
       this.drawCityHeader(viewport, city?.name ?? `City ${index + 1}`, city?.treatment ?? "Comparison", city?.accent ?? PALETTE.warning);
     }
@@ -348,7 +351,7 @@ class WorldRenderer implements RendererController {
 
   private drawVegetation(snapshot: Readonly<RendererSnapshot>, time: number): void {
     const wind = snapshot.conditions.wind;
-    const sway = this.reducedMotion ? 0 : Math.sin(time * 2.2) * (wind.x * 5 + wind.y * 2);
+    const sway = vegetationSway(time, wind, this.reducedMotion);
     for (let index = 0; index < 76; index += 1) {
       const x = 50 + hash(index, 2) * (snapshot.worldSize.width - 100);
       const y = 55 + hash(index, 8) * (snapshot.worldSize.height - 110);
@@ -380,7 +383,7 @@ class WorldRenderer implements RendererController {
     this.ctx.lineWidth = width;
     this.ctx.stroke(path);
     this.ctx.setLineDash([16, 22]);
-    this.ctx.lineDashOffset = -(time * 24 * snapshot.conditions.waterFlow) % 38;
+    this.ctx.lineDashOffset = waterDashOffset(time, snapshot.conditions.waterFlow);
     this.ctx.strokeStyle = depleted ? "rgba(228,235,219,.45)" : "rgba(231,248,237,.72)";
     this.ctx.lineWidth = Math.max(2, width * 0.12);
     this.ctx.stroke(path);
@@ -517,11 +520,10 @@ class WorldRenderer implements RendererController {
   private drawSmoke(x: number, y: number, time: number, wind: Point, amount: number): void {
     if (this.lowPowerFallback) return;
     for (let index = 0; index < 5; index += 1) {
-      const age = fract(time * 0.15 + index * 0.2);
-      const drift = age * 45;
-      this.ctx.fillStyle = `rgba(224,221,207,${(1 - age) * amount})`;
+      const particle = smokePosition({ x, y }, time, index, wind);
+      this.ctx.fillStyle = `rgba(224,221,207,${particle.opacity * amount})`;
       this.ctx.beginPath();
-      this.ctx.arc(x + wind.x * drift + Math.sin(index * 4) * 3, y - drift + wind.y * drift * 0.3, 4 + age * 9, 0, TAU);
+      this.ctx.arc(particle.x, particle.y, particle.radius, 0, TAU);
       this.ctx.fill();
     }
     this.drawCalls += 5;
@@ -538,22 +540,22 @@ class WorldRenderer implements RendererController {
     this.ctx.fillText(label.toUpperCase(), x, y + 12);
   }
 
-  private drawResidents(snapshot: Readonly<RendererSnapshot>, time: number, cityId?: string): void {
+  private drawResidents(snapshot: Readonly<RendererSnapshot>, time: number, cityId?: string, viewport?: { x: number; y: number; width: number; height: number }): void {
     const tier = this.detailTier();
     const residents = snapshot.residents.filter((resident) => resident.cityId === cityId);
     if (tier === "regional" && residents.length > 3000) {
-      const bins = new Uint16Array(60 * 36);
+      const bins = new Uint16Array(30 * 18);
       for (const resident of residents) {
-        const column = clamp(Math.floor(resident.position.x / 20), 0, 59);
-        const row = clamp(Math.floor(resident.position.y / 20), 0, 35);
-        bins[row * 60 + column] = Math.min(65535, (bins[row * 60 + column] ?? 0) + 1);
+        const column = clamp(Math.floor(resident.position.x / 40), 0, 29);
+        const row = clamp(Math.floor(resident.position.y / 40), 0, 17);
+        bins[row * 30 + column] = Math.min(65535, (bins[row * 30 + column] ?? 0) + 1);
       }
       for (let index = 0; index < bins.length; index += 1) {
         const count = bins[index] ?? 0;
         if (count === 0) continue;
-        const x = (index % 60) * 20 + 10;
-        const y = Math.floor(index / 60) * 20 + 10;
-        const radius = Math.min(7, 1.5 + Math.sqrt(count) * 0.7);
+        const x = (index % 30) * 40 + 20;
+        const y = Math.floor(index / 30) * 40 + 20;
+        const radius = Math.min(9, 2 + Math.sqrt(count) * 0.58);
         this.ctx.fillStyle = `rgba(244,233,202,${Math.min(0.9, 0.28 + count * 0.04)})`;
         this.ctx.beginPath();
         this.ctx.arc(x, y, radius, 0, TAU);
@@ -574,7 +576,7 @@ class WorldRenderer implements RendererController {
         this.drawResident(resident, time, tier);
       }
       this.visibleResidents += 1;
-      const screen = this.worldToScreen(resident.position);
+      const screen = this.worldToScreen(resident.position, viewport);
       this.hits.push({ type: "resident", id: resident.id, name: resident.name, worldPoint: resident.position, cityId: resident.cityId, screenX: screen.x, screenY: screen.y, radius: Math.max(10, 14 * this.camera.zoom) });
     }
   }
@@ -583,20 +585,13 @@ class WorldRenderer implements RendererController {
     const scale = tier === "close-up" ? 1.15 : 0.85;
     const x = resident.position.x;
     const y = resident.position.y;
-    const progress = fract(resident.activityProgress + time * (resident.activity === "walk" ? 0.75 : 0.38));
+    const progress = fract(resident.activityProgress);
     const phase = progress * TAU;
     const facing = resident.facing;
     const walking = resident.activity === "walk";
     const hammering = resident.activity === "hammer" || resident.activity === "farm";
-    const stride = walking ? Math.sin(phase) * 8 : 0;
-    const bounce = walking ? Math.abs(Math.sin(phase)) * 2 : hammering ? Math.sin(phase) * 1.2 : 0;
-    const hip = { x, y: y - 17 * scale - bounce };
-    const chest = { x: x + (hammering ? facing * 2 : 0), y: y - 34 * scale - bounce };
-    const head = { x: chest.x, y: chest.y - 12 * scale };
-    const leftFoot = { x: x + stride * scale, y };
-    const rightFoot = { x: x - stride * scale, y };
-    const leftKnee = { x: mix(hip.x, leftFoot.x, 0.48) - stride * 0.12, y: mix(hip.y, leftFoot.y, 0.48) - Math.max(0, -Math.sin(phase)) * 4 };
-    const rightKnee = { x: mix(hip.x, rightFoot.x, 0.48) + stride * 0.12, y: mix(hip.y, rightFoot.y, 0.48) - Math.max(0, Math.sin(phase)) * 4 };
+    const pose = solveCharacterPose({ x, y }, phase, scale, walking ? "walk" : "work", facing);
+    const { hip, chest, head, leftFoot, rightFoot, leftKnee, rightKnee, stride } = pose;
     line(this.ctx, hip, leftKnee, 4 * scale, "#3b5561");
     line(this.ctx, leftKnee, leftFoot, 3.5 * scale, "#2f3d43");
     line(this.ctx, hip, rightKnee, 4 * scale, "#3b5561");
@@ -616,6 +611,7 @@ class WorldRenderer implements RendererController {
     this.ctx.arc(head.x - facing * 1.3, head.y - 2, 5.6 * scale, Math.PI, TAU);
     this.ctx.fill();
     this.drawCalls += hammering ? 18 : 15;
+    void time;
   }
 
   private drawWalkingArms(chest: Point, phase: number, stride: number, scale: number): void {
@@ -631,15 +627,7 @@ class WorldRenderer implements RendererController {
 
   private drawToolAction(chest: Point, resident: Readonly<ResidentSnapshot>, phase: number, scale: number): void {
     const facing = resident.facing;
-    const strike = (Math.cos(phase) + 1) / 2;
-    const arc = ease(strike);
-    const handleAngle = mix(-1.15, 0.45, arc) * facing;
-    const pivot = { x: chest.x + facing * 5 * scale, y: chest.y + 6 * scale };
-    const handA = { x: pivot.x + Math.sin(handleAngle) * 6 * scale, y: pivot.y - Math.cos(handleAngle) * 6 * scale };
-    const handB = { x: pivot.x + Math.sin(handleAngle) * 12 * scale, y: pivot.y - Math.cos(handleAngle) * 12 * scale };
-    const toolEnd = { x: pivot.x + Math.sin(handleAngle) * 29 * scale, y: pivot.y - Math.cos(handleAngle) * 29 * scale };
-    const elbowA = { x: mix(chest.x, handA.x, 0.55) - facing * 5, y: mix(chest.y, handA.y, 0.55) + 4 };
-    const elbowB = { x: mix(chest.x, handB.x, 0.55) + facing * 4, y: mix(chest.y, handB.y, 0.55) + 6 };
+    const { pivot, handA, handB, toolEnd, elbowA, elbowB, handleAngle, impact } = solveToolPose(chest, phase, scale, facing);
     line(this.ctx, chest, elbowA, 3.2 * scale, "#d5a878");
     line(this.ctx, elbowA, handA, 2.8 * scale, "#d5a878");
     line(this.ctx, chest, elbowB, 3.2 * scale, "#d5a878");
@@ -647,7 +635,7 @@ class WorldRenderer implements RendererController {
     line(this.ctx, pivot, toolEnd, 2.6 * scale, PALETTE.timber);
     const perpendicular = { x: Math.cos(handleAngle) * 6 * scale, y: Math.sin(handleAngle) * 6 * scale };
     line(this.ctx, { x: toolEnd.x - perpendicular.x, y: toolEnd.y - perpendicular.y }, { x: toolEnd.x + perpendicular.x, y: toolEnd.y + perpendicular.y }, 4 * scale, "#4c5550");
-    if (strike > 0.92) {
+    if (impact) {
       this.ctx.strokeStyle = "rgba(244,233,202,.72)";
       this.ctx.lineWidth = 1.4;
       for (let i = 0; i < 3; i += 1) {

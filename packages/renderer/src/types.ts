@@ -89,7 +89,7 @@ export interface PickResult {
 
 export interface RendererMetrics {
   readonly backend: "canvas2d";
-  readonly fallback: "canvas2d-no-shadows" | "none";
+  readonly fallback: "canvas2d-reduced-atmospherics" | "none";
   readonly frameCount: number;
   readonly averageFrameMs: number;
   readonly p95FrameMs: number;

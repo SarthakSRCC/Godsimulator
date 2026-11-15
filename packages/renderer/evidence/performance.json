@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-11-15T21:14:28.970Z",
+  "capturedAt": "2026-11-15T21:27:41.520Z",
   "scene": "renderer-performance-50000",
   "resolution": "1440x900",
   "residentCount": 50000,
@@ -12,11 +12,11 @@
   "metrics": {
     "backend": "canvas2d",
     "fallback": "none",
-    "frameCount": 323,
-    "averageFrameMs": 6.589,
-    "p95FrameMs": 8.6,
-    "fps": 52.5,
-    "drawCalls": 2516,
+    "frameCount": 218,
+    "averageFrameMs": 8.155,
+    "p95FrameMs": 13.9,
+    "fps": 34.8,
+    "drawCalls": 1160,
     "visibleResidents": 50000,
     "detailTier": "regional"
   }

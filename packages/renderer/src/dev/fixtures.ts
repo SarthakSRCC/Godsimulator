@@ -25,7 +25,7 @@ const valleyLocations: readonly LocationSnapshot[] = [
 ];
 
 function valleyResidents(tick: number): readonly ResidentSnapshot[] {
-  const phase = (tick % 240) / 240;
+  const phase = (tick % 60) / 60;
   return [
     { id: "mara", name: "Mara Vale", position: { x: 390, y: 430 }, facing: 1, activity: "farm", activityProgress: phase },
     { id: "tomas", name: "Tomas Reed", position: { x: 625, y: 459 }, facing: -1, activity: "hammer", activityProgress: phase + 0.32 },
@@ -75,7 +75,7 @@ const comparisonLocations: readonly LocationSnapshot[] = [
 ];
 
 function cityResidents(tick: number): readonly ResidentSnapshot[] {
-  const phase = (tick % 240) / 240;
+  const phase = (tick % 60) / 60;
   const shared = [
     { x: 420 + Math.sin(phase * Math.PI * 2) * 100, y: 385, facing: Math.cos(phase * Math.PI * 2) >= 0 ? 1 as const : -1 as const },
     { x: 690, y: 420 + Math.sin((phase + 0.3) * Math.PI * 2) * 65, facing: 1 as const }

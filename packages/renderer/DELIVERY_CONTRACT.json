@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "scene": "omniworld-world-renderer",
+  "scope": "Standalone renderer API, three-scale valley, synchronized city comparison, articulated resident/tool/environment motion, preview, visual evidence, encoded samples, and measured performance scene.",
+  "stages": {
+    "art": {
+      "background_composite": 4
+    },
+    "rig": {
+      "background_composite": 4,
+      "character_rig": 1,
+      "environment_rig": 1,
+      "prop_rig": 1
+    },
+    "motion": {
+      "background_composite": 4,
+      "character_rig": 1,
+      "environment_rig": 1,
+      "prop_rig": 1,
+      "character_motion_proof": 1,
+      "environment_motion_proof": 1
+    },
+    "scene": {
+      "background_composite": 4,
+      "character_rig": 1,
+      "environment_rig": 1,
+      "prop_rig": 1,
+      "character_motion_proof": 1,
+      "environment_motion_proof": 1,
+      "standalone_preview": 1,
+      "performance_report": 1,
+      "api_contract": 1
+    }
+  }
+}

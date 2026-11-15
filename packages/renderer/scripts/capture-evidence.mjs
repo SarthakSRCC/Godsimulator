@@ -33,6 +33,72 @@ const waitForServer = async () => {
   throw new Error(`Preview server did not start.\n${serverOutput}`);
 };
 
+async function recordCanvasMotion(browser, url, durationMs) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage();
+  await page.goto(url);
+  await page.waitForFunction(() => window.omniReady === true);
+  const recorded = await page.evaluate(async (recordingDuration) => {
+    const canvas = document.querySelector("#world-canvas");
+    if (!(canvas instanceof HTMLCanvasElement)) throw new Error("Motion canvas missing");
+    const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm;codecs=vp8";
+    const stream = canvas.captureStream(30);
+    const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 5_000_000 });
+    const chunks = [];
+    recorder.addEventListener("dataavailable", (event) => { if (event.data.size > 0) chunks.push(event.data); });
+    const stopped = new Promise((resolve) => recorder.addEventListener("stop", resolve, { once: true }));
+    recorder.start(500);
+    await new Promise((resolve) => setTimeout(resolve, recordingDuration));
+    recorder.stop();
+    await stopped;
+    stream.getTracks().forEach((track) => track.stop());
+    const blob = new Blob(chunks, { type: mimeType });
+    const video = document.createElement("video");
+    video.muted = true;
+    video.src = URL.createObjectURL(blob);
+    video.style.display = "none";
+    document.body.append(video);
+    await new Promise((resolve, reject) => {
+      video.addEventListener("loadedmetadata", resolve, { once: true });
+      video.addEventListener("error", reject, { once: true });
+    });
+    let decodedFrames = 0;
+    const countFrame = () => {
+      decodedFrames += 1;
+      if (!video.ended && "requestVideoFrameCallback" in video) video.requestVideoFrameCallback(countFrame);
+    };
+    if ("requestVideoFrameCallback" in video) video.requestVideoFrameCallback(countFrame);
+    await video.play();
+    await new Promise((resolve) => video.addEventListener("ended", resolve, { once: true }));
+    const inspectionFrames = [];
+    const frameCanvas = document.createElement("canvas");
+    frameCanvas.width = video.videoWidth;
+    frameCanvas.height = video.videoHeight;
+    const frameContext = frameCanvas.getContext("2d");
+    if (!frameContext) throw new Error("Inspection canvas missing");
+    for (const target of [0.25, video.duration / 2, Math.max(0.25, video.duration - 0.25)]) {
+      const seeked = new Promise((resolve) => video.addEventListener("seeked", resolve, { once: true }));
+      video.currentTime = target;
+      await seeked;
+      frameContext.drawImage(video, 0, 0);
+      inspectionFrames.push(frameCanvas.toDataURL("image/png"));
+    }
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.addEventListener("load", () => resolve(reader.result), { once: true });
+      reader.addEventListener("error", reject, { once: true });
+      reader.readAsDataURL(blob);
+    });
+    const result = { dataUrl, inspectionFrames, mimeType, duration: video.duration, width: video.videoWidth, height: video.videoHeight, decodedFrames, bytes: blob.size };
+    URL.revokeObjectURL(video.src);
+    video.remove();
+    return result;
+  }, durationMs);
+  await page.close();
+  await context.close();
+  return recorded;
+}
+
 try {
   await waitForServer();
   const browserCandidates = [
@@ -72,64 +138,31 @@ try {
   }, null, 2));
   await page.close();
 
-  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
-  const motionPage = await context.newPage();
-  await motionPage.goto("http://127.0.0.1:4178/?capture=1&scene=valley&scale=closeup&tick=150");
-  await motionPage.waitForFunction(() => window.omniReady === true);
-  const recorded = await motionPage.evaluate(async () => {
-    const canvas = document.querySelector("#world-canvas");
-    if (!(canvas instanceof HTMLCanvasElement)) throw new Error("Motion canvas missing");
-    const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm;codecs=vp8";
-    const stream = canvas.captureStream(30);
-    const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 5_000_000 });
-    const chunks = [];
-    recorder.addEventListener("dataavailable", (event) => { if (event.data.size > 0) chunks.push(event.data); });
-    const stopped = new Promise((resolve) => recorder.addEventListener("stop", resolve, { once: true }));
-    recorder.start(500);
-    await new Promise((resolve) => setTimeout(resolve, 7000));
-    recorder.stop();
-    await stopped;
-    stream.getTracks().forEach((track) => track.stop());
-    const blob = new Blob(chunks, { type: mimeType });
-    const video = document.createElement("video");
-    video.muted = true;
-    video.src = URL.createObjectURL(blob);
-    video.style.display = "none";
-    document.body.append(video);
-    await new Promise((resolve, reject) => {
-      video.addEventListener("loadedmetadata", resolve, { once: true });
-      video.addEventListener("error", reject, { once: true });
-    });
-    let decodedFrames = 0;
-    const countFrame = () => {
-      decodedFrames += 1;
-      if (!video.ended && "requestVideoFrameCallback" in video) video.requestVideoFrameCallback(countFrame);
-    };
-    if ("requestVideoFrameCallback" in video) video.requestVideoFrameCallback(countFrame);
-    await video.play();
-    await new Promise((resolve) => video.addEventListener("ended", resolve, { once: true }));
-    const dataUrl = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.addEventListener("load", () => resolve(reader.result), { once: true });
-      reader.addEventListener("error", reject, { once: true });
-      reader.readAsDataURL(blob);
-    });
-    const result = { dataUrl, mimeType, duration: video.duration, width: video.videoWidth, height: video.videoHeight, decodedFrames, bytes: blob.size };
-    URL.revokeObjectURL(video.src);
-    video.remove();
-    return result;
-  });
+  const recorded = await recordCanvasMotion(browser, "http://127.0.0.1:4178/?capture=1&scene=valley&scale=closeup&tick=150", 7000);
   const samplePath = resolve(videoRoot, "omniworld-work-loop.webm");
   await writeFile(samplePath, Buffer.from(recorded.dataUrl.split(",")[1], "base64"));
-  await motionPage.close();
-  await context.close();
+  for (const [index, frame] of recorded.inspectionFrames.entries()) {
+    await writeFile(resolve(videoRoot, `omniworld-work-loop-frame-${index + 1}.png`), Buffer.from(frame.split(",")[1], "base64"));
+  }
+  const environment = await recordCanvasMotion(browser, "http://127.0.0.1:4178/?capture=1&scene=valley&scale=settlement&tick=150", 5000);
+  const environmentPath = resolve(videoRoot, "omniworld-environment-loop.webm");
+  await writeFile(environmentPath, Buffer.from(environment.dataUrl.split(",")[1], "base64"));
   await browser.close();
   await writeFile(resolve(videoRoot, "omniworld-work-loop.probe.json"), JSON.stringify({
     inspectedBy: `Chromium ${browserVersion}`,
     fullTimelineDecoded: true,
-    ...Object.fromEntries(Object.entries(recorded).filter(([key]) => key !== "dataUrl"))
+    ...Object.fromEntries(Object.entries(recorded).filter(([key]) => key !== "dataUrl" && key !== "inspectionFrames"))
   }, null, 2));
-  console.log(JSON.stringify({ screenshots: captures.map(([name]) => resolve(screenshotRoot, name)), motionSample: samplePath, metrics }, null, 2));
+  await writeFile(resolve(videoRoot, "omniworld-environment-loop.probe.json"), JSON.stringify({
+    inspectedBy: `Chromium ${browserVersion}`,
+    fullTimelineDecoded: true,
+    ...Object.fromEntries(Object.entries(environment).filter(([key]) => key !== "dataUrl" && key !== "inspectionFrames"))
+  }, null, 2));
+  console.log(JSON.stringify({ screenshots: captures.map(([name]) => resolve(screenshotRoot, name)), motionSample: samplePath, environmentSample: environmentPath, metrics }, null, 2));
 } finally {
-  server.kill();
+  if (process.platform === "win32" && server.pid) {
+    spawnSync("taskkill", ["/pid", String(server.pid), "/t", "/f"], { windowsHide: true });
+  } else {
+    server.kill("SIGTERM");
+  }
 }

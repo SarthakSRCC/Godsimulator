@@ -28,10 +28,10 @@ const scenarios = [
 
 export function StartScreen({ onStart }: StartScreenProps) {
   return (
-    <main className="start-screen" data-source="development-fixture">
+    <main className="start-screen" data-source="production-adapter">
       <header className="start-header">
         <div className="wordmark"><span>O</span> OmniWorld</div>
-        <div className="fixture-label"><Radio size={14} aria-hidden="true" /> Development fixture</div>
+        <div className="fixture-label"><Radio size={14} aria-hidden="true" /> Local simulation</div>
       </header>
 
       <section className="start-intro" aria-labelledby="start-title">
