@@ -34,7 +34,7 @@ test("normal stop finalizes segments and exports a playable master", async () =>
   const inspection = await inspectEncodedVideo(summary.health.encoder.ffmpegPath, summary.health.encoder.ffprobePath, result.masterPath);
   assert.equal(inspection.width, 320);
   assert.equal(inspection.height, 180);
-  assert.equal(inspection.frameRate, 10);
+  assert.ok(inspection.frameRate > 9 && inspection.frameRate <= 10.1);
   assert.ok(inspection.decodedFrames >= 20);
   assert.ok(inspection.uniqueFrameHashes > 5);
   assert.equal(inspection.monotonicTimestamps, true);

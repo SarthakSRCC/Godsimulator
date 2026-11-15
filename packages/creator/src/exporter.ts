@@ -24,12 +24,20 @@ export async function exportIndexedSession(rootDirectory: string, sessionId: str
   const concatPath = join(index.exportDirectory, "segments.ffconcat");
   await writeFile(concatPath, `ffconcat version 1.0\n${finalized.map((segment) => concatLine(segment.path)).join("\n")}\n`, "utf8");
   const masterPath = join(index.exportDirectory, `${sessionId}-master.mp4`);
-  const masterResult = await runProcess(metadata.encoder.ffmpegPath, [
+  let masterMode: "remux" | "reencode" = "remux";
+  let masterResult = await runProcess(metadata.encoder.ffmpegPath, [
     "-hide_banner", "-loglevel", "warning", "-y", "-safe", "0", "-f", "concat", "-i", concatPath,
-    "-map", "0:v:0", "-an", "-c:v", metadata.encoder.selectedVideoEncoder,
-    ...(metadata.encoder.selectedVideoEncoder === "libx264" ? ["-preset", "veryfast"] : []),
-    "-pix_fmt", "yuv420p", "-movflags", "+faststart", masterPath,
+    "-map", "0:v:0", "-an", "-c", "copy", "-movflags", "+faststart", masterPath,
   ]);
+  if (masterResult.code !== 0) {
+    masterMode = "reencode";
+    masterResult = await runProcess(metadata.encoder.ffmpegPath, [
+      "-hide_banner", "-loglevel", "warning", "-y", "-safe", "0", "-f", "concat", "-i", concatPath,
+      "-map", "0:v:0", "-an", "-c:v", metadata.encoder.selectedVideoEncoder,
+      ...(metadata.encoder.selectedVideoEncoder === "libx264" ? ["-preset", "veryfast"] : []),
+      "-pix_fmt", "yuv420p", "-fps_mode", "passthrough", "-movflags", "+faststart", masterPath,
+    ]);
+  }
   if (masterResult.code !== 0) throw new Error(`Master export failed: ${masterResult.stderr}`);
   const masterProbe = await probeMedia(metadata.encoder.ffprobePath, masterPath);
   const [bookmarks, events, shots, frames] = await Promise.all([index.bookmarks(), index.events(), index.shots(), index.frames()]);
@@ -82,7 +90,7 @@ export async function exportIndexedSession(rootDirectory: string, sessionId: str
       frameRange: frames.length ? { first: frames[0], last: frames.at(-1) } : null,
       gaps,
     },
-    master: { path: masterPath, durationSeconds: masterProbe.durationSeconds, width: masterProbe.width, height: masterProbe.height, frameRate: masterProbe.frameRate },
+    master: { path: masterPath, mode: masterMode, durationSeconds: masterProbe.durationSeconds, width: masterProbe.width, height: masterProbe.height, frameRate: masterProbe.frameRate },
     highlights: highlightManifest,
     chapters: bookmarks.map((bookmark) => ({ id: bookmark.id, label: bookmark.label, presentationTimestampMs: bookmark.presentationTimestampMs, eventIds: bookmark.eventIds, origin: bookmark.origin, replayReference: bookmark.replayReference ?? null })),
     evidence: events.map((event) => ({ id: event.id, tick: event.tick, subjects: event.subjects, contributingEventIds: event.contributingEventIds ?? [] })),
