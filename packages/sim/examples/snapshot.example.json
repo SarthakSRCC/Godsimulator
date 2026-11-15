@@ -1,0 +1,60 @@
+{
+  "seed": "living-valley-reference",
+  "branchId": "main",
+  "tick": 0,
+  "year": 0,
+  "dayOfYear": 0,
+  "bounds": { "width": 120, "height": 70 },
+  "terrain": [
+    {
+      "id": "cell-0-0",
+      "x": 0,
+      "y": 0,
+      "elevation": 33.976,
+      "baseRainfall": 5.971,
+      "rainfall": 5.971,
+      "soilCapacity": 96.837,
+      "soilMoisture": 0.679403,
+      "biome": "grassland",
+      "ridge": false
+    }
+  ],
+  "settlements": [
+    {
+      "id": "settlement-alder",
+      "name": "Alder",
+      "position": { "x": 30, "y": 30 },
+      "food": 360,
+      "shortageDays": 0,
+      "population": 16
+    }
+  ],
+  "residents": [
+    {
+      "id": "person-001",
+      "name": "Anya Morrow",
+      "householdId": "household-morrow",
+      "settlementId": "settlement-alder",
+      "x": 29.404,
+      "y": 30.001,
+      "activity": "farm",
+      "alive": true
+    }
+  ],
+  "activeWeather": {
+    "windDirection": "east",
+    "windVector": { "x": 1, "y": 0 },
+    "season": 0,
+    "meanRainfall": 5.653871,
+    "settlementRainfall": {
+      "settlement-alder": 5.664556,
+      "settlement-dunmere": 5.786222
+    }
+  },
+  "accounting": {
+    "food": { "initial": 720, "produced": 0, "imported": 0, "exported": 0, "consumed": 0, "lost": 0, "current": 720, "discrepancy": 0 },
+    "population": { "initial": 32, "births": 0, "deaths": 0, "transfersIn": 0, "transfersOut": 0, "current": 32, "discrepancy": 0 }
+  },
+  "chronicleLength": 0,
+  "_note": "Compact excerpt: production snapshots contain the complete terrain, both settlements, and every resident."
+}
