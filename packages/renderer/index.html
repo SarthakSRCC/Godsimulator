@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>OmniWorld renderer preview</title>
+  </head>
+  <body>
+    <main id="preview-root">
+      <canvas id="world-canvas" aria-label="Animated OmniWorld map"></canvas>
+      <section class="preview-panel" aria-label="Renderer preview controls">
+        <div class="preview-title"><span>OMNIWORLD</span><strong>World lens</strong></div>
+        <div class="control-row" role="group" aria-label="Preview scene">
+          <button type="button" data-scene="valley">Valley</button>
+          <button type="button" data-scene="compare">Two cities</button>
+        </div>
+        <div class="control-row" role="group" aria-label="Camera scale">
+          <button type="button" data-camera="regional">Region</button>
+          <button type="button" data-camera="settlement">Settlement</button>
+          <button type="button" data-camera="closeup">Follow worker</button>
+        </div>
+        <div class="status-line"><span id="scale-label">REGIONAL</span><span id="fps-label">— FPS</span></div>
+      </section>
+      <div class="capture-label" aria-hidden="true"><span>WORLD FEED</span><b id="capture-year">YEAR 74</b></div>
+    </main>
+    <script type="module" src="/preview/main.ts"></script>
+  </body>
+</html>
