@@ -1,0 +1,21 @@
+{
+  "name": "omniworld",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "launch": "npm run desktop:dev",
+    "desktop:dev": "npm --workspace @omniworld/desktop run dev",
+    "desktop:build": "npm --workspace @omniworld/desktop run build",
+    "desktop:package": "npm --workspace @omniworld/desktop run package",
+    "desktop:test": "npm --workspace @omniworld/desktop run test",
+    "desktop:test:e2e": "npm --workspace @omniworld/desktop run test:e2e",
+    "desktop:verify": "npm --workspace @omniworld/desktop run verify"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
+
