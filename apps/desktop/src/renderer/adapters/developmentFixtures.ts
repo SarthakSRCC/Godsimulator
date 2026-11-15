@@ -193,6 +193,8 @@ export function createFixtureSnapshot(scenarioId: ScenarioId, clock: FixtureCloc
       speed: clock.speed,
       overlay: clock.overlay,
       presentation: { sequence: clock.presentationSequence, wallClockMilliseconds: clock.wallClockMilliseconds },
+      cameraMode: "automatic",
+      saveAvailable: false,
       residents: buildValleyResidents(clock.tick, ridgeRaised),
       events: valleyEvents(clock.tick, clock.ridgeRaisedAtTick),
       metrics: [
@@ -226,6 +228,8 @@ export function createFixtureSnapshot(scenarioId: ScenarioId, clock: FixtureCloc
     speed: clock.speed,
     overlay: clock.overlay,
     presentation: { sequence: clock.presentationSequence, wallClockMilliseconds: clock.wallClockMilliseconds },
+    cameraMode: "automatic",
+    saveAvailable: false,
     residents: buildModernResidents(clock.tick),
     events: modernEvents(clock.tick),
     metrics: citySnapshots.flatMap((city) => city.metrics),

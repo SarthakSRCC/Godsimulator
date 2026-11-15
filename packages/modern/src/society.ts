@@ -166,7 +166,7 @@ export function createSociety(seed: number): SocietyState {
     ownedGames: index < 2 ? ["game-orbit"] : [],
     followedCreators: index === 2 ? ["creator-lina"] : [],
     inventory: {},
-    shares: index === 0 ? { "company-northstar": 50 } : index === 1 ? { "company-northstar": 30 } : {},
+    shares: (index === 0 ? { "company-northstar": 50 } : index === 1 ? { "company-northstar": 30 } : {}) as Record<string, number>,
   }));
   const tutorial: Post = {
     id: "post-glow-001",

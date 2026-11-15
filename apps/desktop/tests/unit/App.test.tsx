@@ -46,6 +46,9 @@ class TestAdapter implements WorldAdapter {
   setSpeed(speed: SimulationSpeed): void { this.speed = speed; this.emit(); }
   setOverlay(overlay: OverlayId): void { this.overlay = overlay; this.emit(); }
   raiseRidge(): void { this.ridgeRaisedAtTick ??= this.tick; this.emit(); }
+  saveOriginal(): void { this.emit(); }
+  reloadOriginal(): void { this.emit(); }
+  setCameraMode(): void { this.emit(); }
   dispose(): void {}
   private emit(): void {
     this.sequence += 1;

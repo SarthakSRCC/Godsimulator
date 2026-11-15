@@ -1,4 +1,4 @@
-import { BookmarkPlus, FolderOpen, Radio, Square } from "lucide-react";
+import { BookmarkPlus, FolderOpen, Radio, Square, Camera, WandSparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { HistoricalEventSnapshot, OmniHostApi, RecordingState, WorldSnapshot } from "../../shared/contracts";
 import type { WorldAdapter } from "../adapters/types";
@@ -153,6 +153,9 @@ export function RecordingPanel({ host, adapter, snapshot, selectedEvent }: Recor
         )}
         <Button icon={<BookmarkPlus size={16} />} busy={busy === "bookmark"} disabled={state.status !== "recording"} onClick={() => void bookmark()}>Bookmark</Button>
         <Button icon={<FolderOpen size={16} />} busy={busy === "folder"} onClick={() => void openFolder()}>Open Export Folder</Button>
+        {snapshot.cameraMode === "automatic" ?
+          <Button icon={<Camera size={16} />} onClick={() => adapter.setCameraMode("manual")}>Take over camera</Button> :
+          <Button icon={<WandSparkles size={16} />} onClick={() => adapter.setCameraMode("automatic")}>Return to automatic</Button>}
       </div>
     </section>
   );

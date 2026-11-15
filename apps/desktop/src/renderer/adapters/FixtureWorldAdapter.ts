@@ -41,6 +41,9 @@ export class FixtureWorldAdapter implements WorldAdapter {
   setSpeed(speed: SimulationSpeed): void { this.send({ type: "speed", speed }); }
   setOverlay(overlay: OverlayId): void { this.send({ type: "overlay", overlay }); }
   raiseRidge(): void { this.send({ type: "raise-ridge" }); }
+  saveOriginal(): void { this.send({ type: "save-original" }); }
+  reloadOriginal(): void { this.send({ type: "reload-original" }); }
+  setCameraMode(mode: "automatic" | "manual"): void { this.send({ type: "camera", mode }); }
 
   dispose(): void {
     this.worker?.removeEventListener("message", this.handleMessage);

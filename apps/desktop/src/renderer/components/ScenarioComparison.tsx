@@ -1,4 +1,4 @@
-import { GitCompareArrows, Mountain } from "lucide-react";
+import { GitCompareArrows, Mountain, Save, RotateCcw } from "lucide-react";
 import type { WorldSnapshot } from "../../shared/contracts";
 import type { WorldAdapter } from "../adapters/types";
 import { Button } from "./Button";
@@ -52,6 +52,10 @@ export function ScenarioComparison({ snapshot, adapter }: ScenarioComparisonProp
       >
         {ridge?.raised ? `Ridge raised at tick ${ridge.raisedAtTick}` : "Raise western ridge"}
       </Button>
+      <div className="recording-actions">
+        <Button icon={<Save size={15} />} onClick={() => adapter.saveOriginal()}>{snapshot.saveAvailable ? "Original saved" : "Save original"}</Button>
+        <Button icon={<RotateCcw size={15} />} disabled={!snapshot.saveAvailable} onClick={() => adapter.reloadOriginal()}>Reload original</Button>
+      </div>
       <div className="branch-key"><span><i /> Common save</span><span><i /> Ridge branch</span></div>
       <div className="branch-metrics">
         {ridge?.comparison.map((metric) => (

@@ -9,6 +9,9 @@ export interface WorldAdapter {
   setSpeed(speed: SimulationSpeed): void;
   setOverlay(overlay: OverlayId): void;
   raiseRidge(): void;
+  saveOriginal(): void;
+  reloadOriginal(): void;
+  setCameraMode(mode: "automatic" | "manual"): void;
   dispose(): void;
 }
 

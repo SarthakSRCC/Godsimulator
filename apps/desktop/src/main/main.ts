@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { app, BrowserWindow, ipcMain, protocol } from "electron";
-import { z } from "zod";
+import type { BookmarkInput, ScenarioId, StartRecordingInput } from "../shared/contracts";
 import { RecorderHost } from "./recorderHost";
 
 protocol.registerSchemesAsPrivileged([
@@ -19,19 +19,38 @@ protocol.registerSchemesAsPrivileged([
 
 const recorder = new RecorderHost();
 
-const startSchema = z.object({
-  scenarioId: z.enum(["living-valley", "reels-vs-games"]),
-  branchId: z.string().min(1).max(128),
-  tick: z.number().int().nonnegative(),
-  worldYear: z.number().int()
-}).strict();
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
-const bookmarkSchema = z.object({
-  tick: z.number().int().nonnegative(),
-  worldYear: z.number().int(),
-  eventId: z.string().min(1).max(128).optional(),
-  note: z.string().min(1).max(240)
-}).strict();
+function hasOnlyKeys(value: Record<string, unknown>, allowed: readonly string[]): boolean {
+  return Object.keys(value).every((key) => allowed.includes(key));
+}
+
+function boundedString(value: unknown, maximum: number): value is string {
+  return typeof value === "string" && value.length > 0 && value.length <= maximum;
+}
+
+function integer(value: unknown, nonnegative = false): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && (!nonnegative || value >= 0);
+}
+
+function parseStartInput(raw: unknown): StartRecordingInput {
+  if (!isRecord(raw) || !hasOnlyKeys(raw, ["scenarioId", "branchId", "tick", "worldYear"])) throw new Error("Invalid recording start request.");
+  const scenarioId = raw.scenarioId;
+  if (scenarioId !== "living-valley" && scenarioId !== "reels-vs-games") throw new Error("Unknown scenario ID.");
+  if (!boundedString(raw.branchId, 128)) throw new Error("Invalid branch ID.");
+  if (!integer(raw.tick, true) || !integer(raw.worldYear)) throw new Error("Recording clocks must be integers.");
+  return { scenarioId: scenarioId as ScenarioId, branchId: raw.branchId, tick: raw.tick, worldYear: raw.worldYear };
+}
+
+function parseBookmarkInput(raw: unknown): BookmarkInput {
+  if (!isRecord(raw) || !hasOnlyKeys(raw, ["tick", "worldYear", "eventId", "note"])) throw new Error("Invalid bookmark request.");
+  if (!integer(raw.tick, true) || !integer(raw.worldYear)) throw new Error("Bookmark clocks must be integers.");
+  if (!boundedString(raw.note, 240)) throw new Error("Bookmark note must contain 1–240 characters.");
+  if (raw.eventId !== undefined && !boundedString(raw.eventId, 128)) throw new Error("Invalid bookmark event ID.");
+  return { tick: raw.tick, worldYear: raw.worldYear, eventId: raw.eventId, note: raw.note };
+}
 
 const mimeTypes: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -72,9 +91,13 @@ function registerLocalProtocol(): void {
 
 function registerHostCalls(): void {
   ipcMain.handle("recording:get-state", () => recorder.getState());
-  ipcMain.handle("recording:start", (_event, raw: unknown) => recorder.start(startSchema.parse(raw)));
+  ipcMain.handle("recording:start", (event, raw: unknown) => {
+    const window = BrowserWindow.fromWebContents(event.sender);
+    if (!window) throw new Error("Recording window is unavailable.");
+    return recorder.start(parseStartInput(raw), window);
+  });
   ipcMain.handle("recording:stop", () => recorder.stop());
-  ipcMain.handle("recording:bookmark", (_event, raw: unknown) => recorder.addBookmark(bookmarkSchema.parse(raw)));
+  ipcMain.handle("recording:bookmark", (_event, raw: unknown) => recorder.addBookmark(parseBookmarkInput(raw)));
   ipcMain.handle("recording:open-folder", () => recorder.openExportFolder());
 }
 

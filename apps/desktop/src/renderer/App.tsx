@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { OmniHostApi, ScenarioId } from "../shared/contracts";
-import { createFixtureWorldAdapter } from "./adapters/FixtureWorldAdapter";
+import { createProductionWorldAdapter } from "./adapters/ProductionWorldAdapter";
 import type { WorldAdapterFactory } from "./adapters/types";
 import { GameScreen } from "./components/GameScreen";
 import { StartScreen } from "./components/StartScreen";
@@ -11,7 +11,7 @@ interface AppProps {
   readonly host?: OmniHostApi;
 }
 
-export function App({ adapterFactory = createFixtureWorldAdapter, host = getOmniHost() }: AppProps) {
+export function App({ adapterFactory = createProductionWorldAdapter, host = getOmniHost() }: AppProps) {
   const [scenarioId, setScenarioId] = useState<ScenarioId>();
 
   useEffect(() => {

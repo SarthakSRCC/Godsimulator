@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { HistoricalEventSnapshot, ResidentSnapshot, WorldSnapshot } from "../../shared/contracts";
+import { mountRenderer } from "../../../../../packages/renderer/src/index";
+import type { RendererController, RendererSnapshot, ResidentActivity } from "../../../../../packages/renderer/src/types";
 
 interface MapCanvasProps {
   readonly snapshot: WorldSnapshot;
@@ -80,6 +82,7 @@ function drawTerrain(context: CanvasRenderingContext2D, width: number, height: n
 
 export function MapCanvas({ snapshot, selectedResidentId, selectedEvent, onSelectResident }: MapCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const rendererRef = useRef<RendererController>();
   const frameRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 800, height: 480 });
 
@@ -96,16 +99,42 @@ export function MapCanvas({ snapshot, selectedResidentId, selectedEvent, onSelec
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const context = canvas?.getContext("2d");
-    if (!canvas || !context) return;
-    const ratio = window.devicePixelRatio || 1;
-    canvas.width = Math.max(1, Math.floor(size.width * ratio));
-    canvas.height = Math.max(1, Math.floor(size.height * ratio));
-    canvas.style.width = `${size.width}px`;
-    canvas.style.height = `${size.height}px`;
-    context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    drawTerrain(context, size.width, size.height, snapshot);
-  }, [size, snapshot]);
+    if (!canvas) return;
+    const context = canvas.getContext("2d");
+    if (!context || typeof context.save !== "function") return;
+    rendererRef.current = mountRenderer(canvas);
+    return () => { rendererRef.current?.dispose(); rendererRef.current = undefined; };
+  }, []);
+
+  useEffect(() => {
+    const renderer = rendererRef.current;
+    if (!renderer) return;
+    const activity = (value: string): ResidentActivity => value.includes("farm") ? "farm" : value.includes("game") ? "game" : value.includes("create") || value.includes("feed") ? "create" : value.includes("shop") ? "shop" : value.includes("repair") ? "hammer" : "walk";
+    const rain = snapshot.metrics.find((metric) => metric.id === "rainfall")?.value ?? 4;
+    const harvest = snapshot.metrics.find((metric) => metric.id === "harvest")?.value ?? 4;
+    const terrain = Array.from({ length: 84 }, (_, index) => ({
+      x: (index % 12) * 100 + 50, y: Math.floor(index / 12) * 100 + 50,
+      elevation: 12 + ((index * 17 + snapshot.tick) % 28), moisture: Math.max(.1, Math.min(1, rain / 8)), cropHealth: Math.max(.1, Math.min(1, harvest / 12)),
+      biome: snapshot.scenarioId === "living-valley" ? ((index % 5 === 0 ? "forest" : index % 4 === 0 ? "field" : "meadow") as "forest" | "field" | "meadow") : "urban" as const,
+      ridge: snapshot.ridge?.raised && index % 12 === 5
+    }));
+    const renderSnapshot: RendererSnapshot = {
+      version: 1, id: `${snapshot.scenarioId}-${snapshot.branchId}`, kind: snapshot.scenarioId === "living-valley" ? "valley" : "city-comparison", tick: snapshot.tick, year: snapshot.year,
+      worldSize: { width: 1200, height: 700 }, terrain,
+      residents: snapshot.residents.map((resident, index) => ({ id: resident.id, name: resident.name, position: { x: resident.position.x * 1200, y: resident.position.y * 700 }, facing: index % 2 ? -1 : 1, activity: activity(resident.activity), activityProgress: (snapshot.tick % 10) / 10, cityId: resident.cityId })),
+      locations: snapshot.scenarioId === "living-valley" ? [
+        { id: "alder", name: "Alder", kind: "settlement", position: { x: 300, y: 350 } }, { id: "dunmere", name: "Dunmere", kind: "settlement", position: { x: 900, y: 350 } }
+      ] : [
+        { id: "lumen-studio", name: "Lumen creator space", kind: "creator-workspace", position: { x: 260, y: 350 }, cityId: "city-reels" },
+        { id: "orbit-studio", name: "Orbit game studio", kind: "game-studio", position: { x: 920, y: 350 }, cityId: "city-games" }
+      ],
+      cities: snapshot.cities?.map((city, index) => ({ id: city.id, name: city.name, treatment: city.treatment, accent: index ? "#6957a5" : "#cf6c83", population: city.population })),
+      conditions: { wind: { x: 1, y: 0 }, waterLevel: Math.max(.2, Math.min(1, rain / 8)), waterFlow: .6, cropHealth: Math.max(.2, Math.min(1, harvest / 12)), smoke: .15, timeOfDay: (snapshot.tick % 24) / 24 },
+      ridge: snapshot.ridge ? { visible: true, raised: snapshot.ridge.raised, label: "Western ridge" } : undefined
+    };
+    renderer.render(renderSnapshot);
+    renderer.setCamera(snapshot.cameraMode === "automatic" ? { type: "overview" } : { type: "zoom", zoom: 1.35 });
+  }, [snapshot, size]);
 
   return (
     <div className="map-frame" ref={frameRef} aria-label={`${snapshot.scenarioName} map`}>

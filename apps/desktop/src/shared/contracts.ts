@@ -71,6 +71,8 @@ export interface WorldSnapshot {
     readonly sequence: number;
     readonly wallClockMilliseconds: number;
   };
+  readonly cameraMode: "automatic" | "manual";
+  readonly saveAvailable: boolean;
   readonly residents: readonly ResidentSnapshot[];
   readonly events: readonly HistoricalEventSnapshot[];
   readonly metrics: readonly MetricSnapshot[];
@@ -85,7 +87,10 @@ export type WorkerCommand =
   | { readonly type: "step" }
   | { readonly type: "speed"; readonly speed: SimulationSpeed }
   | { readonly type: "overlay"; readonly overlay: OverlayId }
-  | { readonly type: "raise-ridge" };
+  | { readonly type: "raise-ridge" }
+  | { readonly type: "save-original" }
+  | { readonly type: "reload-original" }
+  | { readonly type: "camera"; readonly mode: "automatic" | "manual" };
 
 export type WorkerMessage =
   | { readonly type: "snapshot"; readonly snapshot: WorldSnapshot }
