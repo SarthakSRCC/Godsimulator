@@ -7,4 +7,5 @@ test-results/.playwright-artifacts/
 test-results/recordings/
 premium-audit.json
 *.log
+.integration-backup/
 
