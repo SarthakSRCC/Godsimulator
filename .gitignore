@@ -1,0 +1,10 @@
+node_modules/
+dist/
+release/
+coverage/
+playwright-report/
+test-results/.playwright-artifacts/
+test-results/recordings/
+premium-audit.json
+*.log
+

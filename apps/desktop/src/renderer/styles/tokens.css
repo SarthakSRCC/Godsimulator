@@ -1,0 +1,42 @@
+:root {
+  --color-ink: #18211c;
+  --color-primary: #46634a;
+  --color-paper: #e9e5d7;
+  --color-panel: #f4f1e7;
+  --color-moss: #46634a;
+  --color-copper: #b45b35;
+  --color-water: #3f7180;
+  --color-sun: #e8b95a;
+  --color-danger: #a64034;
+  --color-line: #b9b5a7;
+  --color-muted: #667067;
+  --color-focus: #0f5f73;
+  --font-display: Georgia, "Times New Roman", serif;
+  --font-body: "Segoe UI Variable", "Segoe UI", sans-serif;
+  --font-utility: "Cascadia Mono", Consolas, monospace;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1.25rem;
+  --space-section: 1.5rem;
+  --scroll-thumb: #777a6e;
+  --scroll-thumb-hover: #545b54;
+  --scroll-track: #d8d4c7;
+  --focus-ring: 0 0 0 3px rgba(15, 95, 115, 0.28);
+}
+
+* {
+  box-sizing: border-box;
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+  scrollbar-width: thin;
+}
+
+*::-webkit-scrollbar { width: 11px; height: 11px; }
+*::-webkit-scrollbar-track { background: var(--scroll-track); }
+*::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border: 3px solid var(--scroll-track); border-radius: 999px; }
+*::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
+*::-webkit-scrollbar-thumb:active { background: var(--color-ink); }
+
+@media (forced-colors: active) {
+  * { scrollbar-color: auto; }
+}
+

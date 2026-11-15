@@ -1,0 +1,25 @@
+{
+  "profile": "product-admin",
+  "sourceRoots": ["src/renderer"],
+  "locale": "en-US",
+  "canonicalMap": "UX-CONTRACT.md",
+  "requiredCapabilities": ["Select/Listbox", "Scrollbar", "Toast"],
+  "ownership": {
+    "Select/Listbox": "native",
+    "Scrollbar": "global",
+    "Toast": "shared-status-region"
+  },
+  "requiredCommands": ["unit", "e2e", "accessibility", "premium"],
+  "commands": {
+    "unit": "npm run test",
+    "e2e": "npm run test:e2e",
+    "accessibility": "npm run test",
+    "premium": "npm run typecheck"
+  },
+  "evidence": {
+    "failurePaths": "tests/unit/App.test.tsx",
+    "keyboardControls": "tests/unit/App.test.tsx",
+    "packagedLaunch": "tests/e2e/packaged.spec.ts"
+  }
+}
+
