@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
-import { copyFile, mkdir, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
@@ -34,13 +35,19 @@ const waitForServer = async () => {
 
 try {
   await waitForServer();
-  const browser = await chromium.launch({ headless: true });
+  const browserCandidates = [
+    "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
+  ];
+  const executablePath = browserCandidates.find((candidate) => existsSync(candidate));
+  if (!executablePath) throw new Error("No installed Chromium browser found for visual evidence capture.");
+  const browser = await chromium.launch({ headless: true, executablePath });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   const captures = [
     ["01-regional-valley.png", "?capture=1&scene=valley&scale=regional&tick=15"],
     ["02-settlement-valley.png", "?capture=1&scene=valley&scale=settlement&tick=90"],
     ["03-closeup-work.png", "?capture=1&scene=valley&scale=closeup&tick=175"],
-    ["04-synchronized-cities.png", "?capture=1&scene=compare&scale=settlement&tick=80"]
+    ["04-synchronized-cities.png", "?capture=1&scene=compare&scale=regional&tick=80"]
   ];
   for (const [file, query] of captures) {
     await page.goto(`http://127.0.0.1:4178/${query}`);
@@ -65,25 +72,63 @@ try {
   }, null, 2));
   await page.close();
 
-  const context = await browser.newContext({
-    viewport: { width: 1280, height: 720 },
-    recordVideo: { dir: videoRoot, size: { width: 1280, height: 720 } }
-  });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const motionPage = await context.newPage();
   await motionPage.goto("http://127.0.0.1:4178/?capture=1&scene=valley&scale=closeup&tick=150");
   await motionPage.waitForFunction(() => window.omniReady === true);
-  await motionPage.waitForTimeout(7000);
-  const video = motionPage.video();
-  await motionPage.close();
-  const temporaryPath = await video.path();
-  await context.close();
+  const recorded = await motionPage.evaluate(async () => {
+    const canvas = document.querySelector("#world-canvas");
+    if (!(canvas instanceof HTMLCanvasElement)) throw new Error("Motion canvas missing");
+    const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm;codecs=vp8";
+    const stream = canvas.captureStream(30);
+    const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 5_000_000 });
+    const chunks = [];
+    recorder.addEventListener("dataavailable", (event) => { if (event.data.size > 0) chunks.push(event.data); });
+    const stopped = new Promise((resolve) => recorder.addEventListener("stop", resolve, { once: true }));
+    recorder.start(500);
+    await new Promise((resolve) => setTimeout(resolve, 7000));
+    recorder.stop();
+    await stopped;
+    stream.getTracks().forEach((track) => track.stop());
+    const blob = new Blob(chunks, { type: mimeType });
+    const video = document.createElement("video");
+    video.muted = true;
+    video.src = URL.createObjectURL(blob);
+    video.style.display = "none";
+    document.body.append(video);
+    await new Promise((resolve, reject) => {
+      video.addEventListener("loadedmetadata", resolve, { once: true });
+      video.addEventListener("error", reject, { once: true });
+    });
+    let decodedFrames = 0;
+    const countFrame = () => {
+      decodedFrames += 1;
+      if (!video.ended && "requestVideoFrameCallback" in video) video.requestVideoFrameCallback(countFrame);
+    };
+    if ("requestVideoFrameCallback" in video) video.requestVideoFrameCallback(countFrame);
+    await video.play();
+    await new Promise((resolve) => video.addEventListener("ended", resolve, { once: true }));
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.addEventListener("load", () => resolve(reader.result), { once: true });
+      reader.addEventListener("error", reject, { once: true });
+      reader.readAsDataURL(blob);
+    });
+    const result = { dataUrl, mimeType, duration: video.duration, width: video.videoWidth, height: video.videoHeight, decodedFrames, bytes: blob.size };
+    URL.revokeObjectURL(video.src);
+    video.remove();
+    return result;
+  });
   const samplePath = resolve(videoRoot, "omniworld-work-loop.webm");
-  await copyFile(temporaryPath, samplePath);
+  await writeFile(samplePath, Buffer.from(recorded.dataUrl.split(",")[1], "base64"));
+  await motionPage.close();
+  await context.close();
   await browser.close();
-
-  const probe = spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration,size,format_name", "-show_entries", "stream=codec_name,width,height,avg_frame_rate", "-of", "json", samplePath], { encoding: "utf8", windowsHide: true });
-  const probeResult = probe.status === 0 ? JSON.parse(probe.stdout) : { unavailable: true, error: probe.stderr || "ffprobe not installed" };
-  await writeFile(resolve(videoRoot, "omniworld-work-loop.probe.json"), JSON.stringify(probeResult, null, 2));
+  await writeFile(resolve(videoRoot, "omniworld-work-loop.probe.json"), JSON.stringify({
+    inspectedBy: `Chromium ${browserVersion}`,
+    fullTimelineDecoded: true,
+    ...Object.fromEntries(Object.entries(recorded).filter(([key]) => key !== "dataUrl"))
+  }, null, 2));
   console.log(JSON.stringify({ screenshots: captures.map(([name]) => resolve(screenshotRoot, name)), motionSample: samplePath, metrics }, null, 2));
 } finally {
   server.kill();

@@ -39,7 +39,7 @@ function updateSnapshot(): void {
 function cameraPreset(preset: string): void {
   if (preset === "regional") renderer.setCamera({ type: "overview" });
   if (preset === "settlement") renderer.setCamera({ type: "focus-location", locationId: scene === "valley" ? "alder" : "lumen-shops", zoom: 1.85 });
-  if (preset === "closeup") renderer.setCamera({ type: "follow-person", personId: scene === "valley" ? "tomas" : "aya", zoom: 4.25 });
+  if (preset === "closeup") renderer.setCamera({ type: "follow-person", personId: scene === "valley" ? "tomas" : "aya", zoom: 3.35 });
   document.querySelectorAll<HTMLButtonElement>("[data-camera]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.camera === preset)));
   const scaleLabel = document.querySelector<HTMLElement>("#scale-label");
   if (scaleLabel) scaleLabel.textContent = preset === "closeup" ? "CLOSE-UP" : preset.toUpperCase();
@@ -60,7 +60,7 @@ document.querySelectorAll<HTMLButtonElement>("[data-camera]").forEach((button) =
 canvas.addEventListener("wheel", (event) => {
   event.preventDefault();
   const metrics = renderer.getMetrics();
-  const current = metrics.detailTier === "regional" ? 0.82 : metrics.detailTier === "settlement" ? 1.85 : 4.25;
+  const current = metrics.detailTier === "regional" ? 0.82 : metrics.detailTier === "settlement" ? 1.85 : 3.35;
   renderer.setCamera({ type: "zoom", zoom: Math.max(0.55, Math.min(5.5, current * Math.exp(-event.deltaY * 0.001))) });
 }, { passive: false });
 

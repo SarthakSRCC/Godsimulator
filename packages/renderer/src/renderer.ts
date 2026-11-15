@@ -105,7 +105,7 @@ class WorldRenderer implements RendererController {
     if (command.type !== "follow-person") this.followPersonId = null;
     switch (command.type) {
       case "overview":
-        this.targetCamera = { x: this.snapshot.worldSize.width / 2, y: this.snapshot.worldSize.height / 2, zoom: 0.82 };
+        this.targetCamera = { x: this.snapshot.worldSize.width / 2, y: this.snapshot.worldSize.height / 2, zoom: this.overviewZoom(this.snapshot) };
         break;
       case "pan":
         this.targetCamera.x += command.dx / this.targetCamera.zoom;
@@ -227,6 +227,11 @@ class WorldRenderer implements RendererController {
     if (this.camera.zoom < 1.28) return "regional";
     if (this.camera.zoom < 2.75) return "settlement";
     return "close-up";
+  }
+
+  private overviewZoom(snapshot: Readonly<RendererSnapshot>): number {
+    const availableWidth = snapshot.kind === "city-comparison" ? (this.canvas.clientWidth - 8) / 2 : this.canvas.clientWidth;
+    return clamp(Math.min(availableWidth / snapshot.worldSize.width, this.canvas.clientHeight / snapshot.worldSize.height) * 0.93, 0.55, 1.2);
   }
 
   private draw(time: number): void {
@@ -500,7 +505,6 @@ class WorldRenderer implements RendererController {
       this.ctx.fillStyle = "#7eb9bd";
       this.ctx.fillRect(x - 20, y - 8, 9, 10);
       this.ctx.fillRect(x + 11, y - 8, 9, 10);
-      this.drawSign(x, y + 29, label);
     }
     this.drawCalls += detailed ? 8 : 5;
   }
@@ -657,6 +661,7 @@ class WorldRenderer implements RendererController {
 
   private drawWorldLabels(snapshot: Readonly<RendererSnapshot>): void {
     const tier = this.detailTier();
+    if (tier === "close-up") return;
     if (snapshot.ridge?.visible) this.drawWorldBadge(615, snapshot.ridge.raised ? 100 : 135, snapshot.ridge.label, snapshot.ridge.raised ? PALETTE.warning : "#d8e0b0");
     if (snapshot.conditions.waterLevel < 0.35) this.drawWorldBadge(755, 478, "DEPLETED CHANNEL · 28%", "#f0b17c");
     if (snapshot.conditions.cropHealth < 0.38) this.drawWorldBadge(785, 610, "CROP STRESS · LOW YIELD", "#f0b17c");
@@ -723,7 +728,13 @@ class WorldRenderer implements RendererController {
       this.ctx.fillStyle = "rgba(142,127,214,.75)";
       for (let i = 0; i < 4; i += 1) this.ctx.fillRect(220 + i * 28, 440, 18, 6 + Math.sin(time * 2 + i) * 3);
     }
-    this.drawLocations(snapshot, time, snapshot.cities?.[index]?.id);
+    const cityId = snapshot.cities?.[index]?.id;
+    const viewport = { x: index * ((this.canvas.clientWidth - 8) / 2 + 8), y: 0, width: (this.canvas.clientWidth - 8) / 2, height: this.canvas.clientHeight };
+    for (const location of snapshot.locations) {
+      if (location.cityId !== cityId) continue;
+      const screen = this.worldToScreen(location.position, viewport);
+      this.hits.push({ type: "location", id: location.id, name: location.name, worldPoint: location.position, cityId: location.cityId, screenX: screen.x, screenY: screen.y, radius: Math.max(18, 45 * this.camera.zoom) });
+    }
   }
 
   private drawCityBuilding(x: number, y: number, width: number, height: number, kind: string, label: string): void {

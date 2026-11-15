@@ -1,0 +1,23 @@
+{
+  "capturedAt": "2026-11-15T21:14:28.970Z",
+  "scene": "renderer-performance-50000",
+  "resolution": "1440x900",
+  "residentCount": 50000,
+  "browser": "Chromium 157.0.8103.78",
+  "hardware": {
+    "platform": "win32",
+    "arch": "x64",
+    "cpu": "AMD64 Family 23 Model 160 Stepping 0, AuthenticAMD"
+  },
+  "metrics": {
+    "backend": "canvas2d",
+    "fallback": "none",
+    "frameCount": 323,
+    "averageFrameMs": 6.589,
+    "p95FrameMs": 8.6,
+    "fps": 52.5,
+    "drawCalls": 2516,
+    "visibleResidents": 50000,
+    "detailTier": "regional"
+  }
+}

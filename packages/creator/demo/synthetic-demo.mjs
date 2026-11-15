@@ -17,7 +17,7 @@ const profile = quick
   : { width: 1920, height: 1080, frameRate: 60, segmentSeconds: 60, syntheticDurationSeconds: 125, videoBitrate: "12M", keyframeSeconds: 2 };
 const session = await startSession({
   rootDirectory: outputRoot,
-  sessionId: quick ? "synthetic-quick" : "synthetic-1080p60-two-boundaries",
+  sessionId: `${quick ? "synthetic-quick" : "synthetic-1080p60-two-boundaries"}-${Date.now()}`,
   branch: "codex/creator-studio",
   seed: "creator-demo-2026",
   ...profile,
