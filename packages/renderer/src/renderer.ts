@@ -71,6 +71,7 @@ class WorldRenderer implements RendererController {
   private lastTime = performance.now();
   private hits: HitRegion[] = [];
   private frameTimes: number[] = [];
+  private frameIntervals: number[] = [];
   private drawCalls = 0;
   private visibleResidents = 0;
   private resizeObserver: ResizeObserver | null = null;
@@ -155,6 +156,7 @@ class WorldRenderer implements RendererController {
   getMetrics(): RendererMetrics {
     const sorted = [...this.frameTimes].sort((a, b) => a - b);
     const average = sorted.length ? sorted.reduce((sum, value) => sum + value, 0) / sorted.length : 0;
+    const averageInterval = this.frameIntervals.length ? this.frameIntervals.reduce((sum, value) => sum + value, 0) / this.frameIntervals.length : 0;
     const p95 = sorted[Math.max(0, Math.ceil(sorted.length * 0.95) - 1)] ?? 0;
     return {
       backend: "canvas2d",
@@ -162,7 +164,7 @@ class WorldRenderer implements RendererController {
       frameCount: sorted.length,
       averageFrameMs: Number(average.toFixed(3)),
       p95FrameMs: Number(p95.toFixed(3)),
-      fps: average > 0 ? Number((1000 / average).toFixed(1)) : 0,
+      fps: averageInterval > 0 ? Number((1000 / averageInterval).toFixed(1)) : 0,
       drawCalls: this.drawCalls,
       visibleResidents: this.visibleResidents,
       detailTier: this.detailTier()
@@ -192,8 +194,13 @@ class WorldRenderer implements RendererController {
   private readonly frame = (now: number): void => {
     if (this.disposed) return;
     const start = performance.now();
-    const dt = clamp((now - this.lastTime) / 1000, 0, 0.05);
+    const interval = now - this.lastTime;
+    const dt = clamp(interval / 1000, 0, 0.05);
     this.lastTime = now;
+    if (interval > 0 && interval < 250) {
+      this.frameIntervals.push(interval);
+      if (this.frameIntervals.length > 600) this.frameIntervals.shift();
+    }
     this.updateCamera(dt);
     this.draw(now / 1000);
     const elapsed = performance.now() - start;
@@ -529,8 +536,30 @@ class WorldRenderer implements RendererController {
 
   private drawResidents(snapshot: Readonly<RendererSnapshot>, time: number, cityId?: string): void {
     const tier = this.detailTier();
-    for (const resident of snapshot.residents) {
-      if (resident.cityId !== cityId) continue;
+    const residents = snapshot.residents.filter((resident) => resident.cityId === cityId);
+    if (tier === "regional" && residents.length > 3000) {
+      const bins = new Uint16Array(60 * 36);
+      for (const resident of residents) {
+        const column = clamp(Math.floor(resident.position.x / 20), 0, 59);
+        const row = clamp(Math.floor(resident.position.y / 20), 0, 35);
+        bins[row * 60 + column] = Math.min(65535, (bins[row * 60 + column] ?? 0) + 1);
+      }
+      for (let index = 0; index < bins.length; index += 1) {
+        const count = bins[index] ?? 0;
+        if (count === 0) continue;
+        const x = (index % 60) * 20 + 10;
+        const y = Math.floor(index / 60) * 20 + 10;
+        const radius = Math.min(7, 1.5 + Math.sqrt(count) * 0.7);
+        this.ctx.fillStyle = `rgba(244,233,202,${Math.min(0.9, 0.28 + count * 0.04)})`;
+        this.ctx.beginPath();
+        this.ctx.arc(x, y, radius, 0, TAU);
+        this.ctx.fill();
+        this.drawCalls += 1;
+      }
+      this.visibleResidents += residents.length;
+      return;
+    }
+    for (const resident of residents) {
       if (tier === "regional") {
         this.ctx.fillStyle = "#f2d5a5";
         this.ctx.beginPath();
