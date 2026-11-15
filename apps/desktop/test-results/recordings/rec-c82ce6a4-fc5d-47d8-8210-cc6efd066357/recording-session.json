@@ -1,11 +1,11 @@
 {
   "formatVersion": 1,
-  "sessionId": "rec-e50813b6-ae5b-430d-925b-3569f54c1044",
-  "createdAt": "2026-11-15T20:59:45.963Z",
+  "sessionId": "rec-c82ce6a4-fc5d-47d8-8210-cc6efd066357",
+  "createdAt": "2026-11-15T21:02:21.643Z",
   "scenarioId": "reels-vs-games",
   "branchId": "branch-paired-cities",
   "startingTick": 0,
   "startingWorldYear": 2038,
   "recorder": "development-manifest",
-  "stoppedAt": "2026-11-15T20:59:46.905Z"
+  "stoppedAt": "2026-11-15T21:02:22.608Z"
 }
