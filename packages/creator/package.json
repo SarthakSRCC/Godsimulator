@@ -1,0 +1,37 @@
+{
+  "name": "@omniworld/creator",
+  "version": "0.1.0",
+  "description": "Offline-first segmented recorder, director and export pipeline for OmniWorld",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "demo": "npm run build && node demo/synthetic-demo.mjs",
+    "demo:quick": "npm run build && node demo/synthetic-demo.mjs --quick"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.2.0",
+    "ffprobe-static": "^3.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}
