@@ -2,10 +2,14 @@ export {
   createWorld,
   forkWorld,
   getSnapshot,
+  getRidgeFootprint,
   loadWorld,
+  RIDGE_SITES,
   saveWorld,
   step,
 } from "./world.js";
+
+export { PairedValley } from "./paired-world.js";
 
 export type {
   AccountingState,
@@ -14,6 +18,8 @@ export type {
   ChronicleEvent,
   ChronicleEventType,
   CommandResult,
+  DeliveryJob,
+  DeliveryPhase,
   ExtensionBinding,
   Farm,
   FoodLedger,
@@ -25,6 +31,8 @@ export type {
   RaiseRidgeCommand,
   Resident,
   ResidentSnapshot,
+  RidgeSite,
+  RidgeSiteId,
   SaveCommand,
   Settlement,
   StepOptions,
@@ -37,3 +45,5 @@ export type {
   WorldCommand,
   WorldSnapshot,
 } from "./types.js";
+
+export type { PairedWorldState, ValleyChoice } from "./paired-world.js";

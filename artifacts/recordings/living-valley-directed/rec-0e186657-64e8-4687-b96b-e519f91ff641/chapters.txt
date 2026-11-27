@@ -1,0 +1,7 @@
+0.000 Establishing view — Living Valley [event=manual tick=0 capture=0.195s]
+4.000 Alder field — harvest source [event=manual tick=8 capture=4.162s]
+8.000 Anya Morrow — grain in transit [event=manual tick=16 capture=8.166s]
+12.000 Alder store — delivery destination [event=manual tick=24 capture=12.195s]
+16.000 Dunmere field — rainfall and harvest [event=manual tick=32 capture=16.194s]
+20.200 Dunmere store — available food [event=manual tick=39 capture=20.227s]
+24.600 Final valley comparison [event=manual tick=46 capture=24.661s]

@@ -1,0 +1,1485 @@
+[
+  {
+    "id": "Z2azki82Di0",
+    "title": "I Gave One Civilization Super Speed and the Other Slowness",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Fleetfolk",
+          "trait": "Swift",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Slowfolk",
+          "trait": "Slow",
+          "governor": "Evolving"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": true,
+      "ageYears": 50
+    },
+    "note": "Realm-scale experiment with editable starting conditions."
+  },
+  {
+    "id": "2bBjMx8Ia2I",
+    "title": "I Gave One Civilization Immortality and the Other Mortality",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Immortals",
+          "trait": "Immortal",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Mortals",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": true,
+      "ageYears": 50
+    },
+    "note": "Realm-scale experiment with editable starting conditions."
+  },
+  {
+    "id": "MIp1n2IZdMc",
+    "title": "I Gave One Civilization Cannibalism and the Other Veganism",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Aster Vale",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Ember Reach",
+          "trait": "Ordinary",
+          "governor": "Evolving",
+          "diet": "Cannibal"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": false
+    },
+    "note": "Realm-scale experiment with editable starting conditions."
+  },
+  {
+    "id": "vbTK_s0xayE",
+    "title": "I Gave One Civilization Bloodlust and the Other Pacifism",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Blood court",
+          "trait": "Fierce",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Peace league",
+          "trait": "Peaceful",
+          "governor": "Evolving"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": true
+    },
+    "note": "Realm-scale experiment with editable starting conditions."
+  },
+  {
+    "id": "FdaEACxked4",
+    "title": "I Gave Grok Control of One Civilization and Claude the Other",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Grok court",
+          "trait": "Ordinary",
+          "governor": "Grok"
+        },
+        {
+          "name": "Claude court",
+          "trait": "Ordinary",
+          "governor": "Claude"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": true
+    },
+    "note": "Uses live provider decisions on starting the simulation. Configure each provider in Live governors, or select a local governor to run offline."
+  },
+  {
+    "id": "5FtcwgfH7Uo",
+    "title": "I Followed an Immortal King Until His Death",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Immortal court",
+          "trait": "Immortal",
+          "governor": "Evolving",
+          "founders": 1
+        },
+        {
+          "name": "Lowlands",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": false,
+      "ageYears": 50
+    },
+    "note": "Proxy: founder or ruler-level experiment. Follow a named resident from founding or birth through death."
+  },
+  {
+    "id": "9G9egmFp2ME",
+    "title": "I Gave One Civilization Psychopathy and the Other Intelligence",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Ravagers",
+          "trait": "Fierce",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Scholars",
+          "trait": "Scholar",
+          "governor": "Evolving"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": true,
+      "ageYears": 50
+    },
+    "note": "Realm-scale experiment with editable starting conditions."
+  },
+  {
+    "id": "RBgd45_-rtc",
+    "title": "I Gave Gemini Control of One Civilization and Humans the Other",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Gemini court",
+          "trait": "Ordinary",
+          "governor": "Gemini"
+        },
+        {
+          "name": "Traditional court",
+          "trait": "Ordinary",
+          "governor": "Player"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": true
+    },
+    "note": "Uses live provider decisions on starting the simulation. Configure each provider in Live governors, or select a local governor to run offline."
+  },
+  {
+    "id": "THsXrbsoHC4",
+    "title": "I Gave One Civilization Infinite Intelligence and the Other Luck",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Scholars",
+          "trait": "Scholar",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Fortunates",
+          "trait": "Lucky",
+          "governor": "Evolving"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": true,
+      "ageYears": 50
+    },
+    "note": "Realm-scale experiment with editable starting conditions."
+  },
+  {
+    "id": "jTeVQwpmUuo",
+    "title": "I Gave Claude Control of One Civilization and Humans the Other",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Claude court",
+          "trait": "Ordinary",
+          "governor": "Claude"
+        },
+        {
+          "name": "Traditional court",
+          "trait": "Ordinary",
+          "governor": "Player"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": true,
+      "ageYears": 50
+    },
+    "note": "Uses live provider decisions on starting the simulation. Configure each provider in Live governors, or select a local governor to run offline."
+  },
+  {
+    "id": "eQLxfGP8_E4",
+    "title": "I Gave Grok Control of One Civilization and Gemini the Other",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Grok court",
+          "trait": "Ordinary",
+          "governor": "Grok"
+        },
+        {
+          "name": "Gemini court",
+          "trait": "Ordinary",
+          "governor": "Gemini"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": true
+    },
+    "note": "Uses live provider decisions on starting the simulation. Configure each provider in Live governors, or select a local governor to run offline."
+  },
+  {
+    "id": "F-YqAHIukmQ",
+    "title": "I Gave One Civilization Intelligence and the Other Immortality",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Scholars",
+          "trait": "Scholar",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Immortals",
+          "trait": "Immortal",
+          "governor": "Evolving"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": true
+    },
+    "note": "Realm-scale experiment with editable starting conditions."
+  },
+  {
+    "id": "Scr2CRYkQrI",
+    "title": "I Gave Grok Control of One Civilization and Humans the Other",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Grok court",
+          "trait": "Ordinary",
+          "governor": "Grok"
+        },
+        {
+          "name": "Traditional court",
+          "trait": "Ordinary",
+          "governor": "Player"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": true
+    },
+    "note": "Uses live provider decisions on starting the simulation. Configure each provider in Live governors, or select a local governor to run offline."
+  },
+  {
+    "id": "taOZt5d0_hs",
+    "title": "I Gave ChatGPT Control of One Civilization and ChatGPT the Other",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "ChatGPT court",
+          "trait": "Ordinary",
+          "governor": "ChatGPT"
+        },
+        {
+          "name": "ChatGPT court",
+          "trait": "Ordinary",
+          "governor": "ChatGPT"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": true
+    },
+    "note": "Uses live provider decisions on starting the simulation. Configure each provider in Live governors, or select a local governor to run offline."
+  },
+  {
+    "id": "qODNrAn3_KE",
+    "title": "I Gave ChatGPT Control of One Civilization and Humans the Other",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "ChatGPT court",
+          "trait": "Ordinary",
+          "governor": "ChatGPT"
+        },
+        {
+          "name": "Traditional court",
+          "trait": "Ordinary",
+          "governor": "Player"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": true
+    },
+    "note": "Uses live provider decisions on starting the simulation. Configure each provider in Live governors, or select a local governor to run offline."
+  },
+  {
+    "id": "iQH9xzHWS3o",
+    "title": "I Gave One Civilization Beauty and the Other Ugliness",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Charm court",
+          "trait": "Charming",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Outcasts",
+          "trait": "Shunned",
+          "governor": "Evolving"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": true,
+      "ageYears": 50
+    },
+    "note": "Realm-scale experiment with editable starting conditions."
+  },
+  {
+    "id": "ViL7oGQ5SPQ",
+    "title": "I Gave Humanity 100 Years to Prepare for the Plague",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Prepared coast",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Highland refuge",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        }
+      ],
+      "incident": "Plague",
+      "incidentYear": 101,
+      "intensity": 2,
+      "frontierYear": 12,
+      "expeditions": false
+    },
+    "note": "Scheduled district-scale incident. Spread, lifespan and effects follow OmniWorld rules."
+  },
+  {
+    "id": "2MhzCL-7swc",
+    "title": "I Gave One Twin Everything and the Other Nothing",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Favoured twin",
+          "trait": "Ordinary",
+          "governor": "Evolving",
+          "supplies": 220
+        },
+        {
+          "name": "Exiled twin",
+          "trait": "Ordinary",
+          "governor": "Evolving",
+          "supplies": 4
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": false
+    },
+    "note": "Proxy: founder or ruler-level experiment. Follow a named resident from founding or birth through death."
+  },
+  {
+    "id": "6_bu3NyJWJ0",
+    "title": "Can ChatGPT Defeat Crabzilla in WorldBox?",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "ChatGPT court",
+          "trait": "Ordinary",
+          "governor": "ChatGPT",
+          "species": "Human"
+        },
+        {
+          "name": "Free cities",
+          "trait": "Ordinary",
+          "governor": "Traditional",
+          "species": "Crab",
+          "founders": 1
+        }
+      ],
+      "incidentYear": 10,
+      "intensity": 2,
+      "frontierYear": 1,
+      "expeditions": true
+    },
+    "note": "Uses live provider decisions on starting the simulation. Configure each provider in Live governors, or select a local governor to run offline."
+  },
+  {
+    "id": "ElAgF4Ft5Wg",
+    "title": "I Made Humans Fight the Dead in WorldBox",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Living",
+          "trait": "Ordinary",
+          "governor": "Evolving",
+          "species": "Human"
+        },
+        {
+          "name": "Dead",
+          "trait": "Immortal",
+          "governor": "Evolving",
+          "species": "Undead"
+        }
+      ],
+      "incident": "Invasion",
+      "incidentYear": 10,
+      "intensity": 2,
+      "frontierYear": 12,
+      "expeditions": true
+    },
+    "note": "Species expeditions move and fight using distinct health, reach and strength. The original mod abilities and individual creature life histories are not reproduced."
+  },
+  {
+    "id": "NKeyHquR_so",
+    "title": "I Made One Civilization Evil and the Other Good",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Dread court",
+          "trait": "Fierce",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Kind court",
+          "trait": "Peaceful",
+          "governor": "Evolving"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": true
+    },
+    "note": "Realm-scale experiment with editable starting conditions."
+  },
+  {
+    "id": "CzrtgDMKNiA",
+    "title": "I Made ChatGPT Fight Claude in Worldbox!",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "ChatGPT court",
+          "trait": "Ordinary",
+          "governor": "ChatGPT"
+        },
+        {
+          "name": "Claude court",
+          "trait": "Ordinary",
+          "governor": "Claude"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": true
+    },
+    "note": "Uses live provider decisions on starting the simulation. Configure each provider in Live governors, or select a local governor to run offline."
+  },
+  {
+    "id": "3oQzC1TCUsI",
+    "title": "I Made ChatGPT Fight Grok in WorldBox!",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "ChatGPT court",
+          "trait": "Ordinary",
+          "governor": "ChatGPT"
+        },
+        {
+          "name": "Grok court",
+          "trait": "Ordinary",
+          "governor": "Grok"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": true
+    },
+    "note": "Uses live provider decisions on starting the simulation. Configure each provider in Live governors, or select a local governor to run offline."
+  },
+  {
+    "id": "QUL0TDwXyOw",
+    "title": "I Made ChatGPT Fight Gemini in WorldBox!",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "ChatGPT court",
+          "trait": "Ordinary",
+          "governor": "ChatGPT"
+        },
+        {
+          "name": "Gemini court",
+          "trait": "Ordinary",
+          "governor": "Gemini"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": true
+    },
+    "note": "Uses live provider decisions on starting the simulation. Configure each provider in Live governors, or select a local governor to run offline."
+  },
+  {
+    "id": "8XtVHERcD_4",
+    "title": "I Read WorldBox’s Most UNHINGED Reviews!",
+    "format": "Video",
+    "note": "Review-reading episode."
+  },
+  {
+    "id": "pWm5WLo-s_o",
+    "title": "I Let ChatGPT Control WorldBox!",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "ChatGPT court",
+          "trait": "Ordinary",
+          "governor": "ChatGPT"
+        },
+        {
+          "name": "Islanders",
+          "trait": "Ordinary",
+          "governor": "Traditional"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": false
+    },
+    "note": "Uses live provider decisions on starting the simulation. Configure each provider in Live governors, or select a local governor to run offline."
+  },
+  {
+    "id": "OUxvG0-SaoU",
+    "title": "Can McDonald’s DEFEAT KFC in WorldBox?",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Golden arches",
+          "trait": "Swift",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Colonel’s court",
+          "trait": "Strong",
+          "governor": "Evolving"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": true
+    },
+    "note": "Proxy: factions use demographic and territorial traits. Creature-specific AI and unit combat are unavailable."
+  },
+  {
+    "id": "VbTgy8iLpDA",
+    "title": "Can TINY Humans Defeat GIANTS in WorldBox?",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Tinyfolk",
+          "trait": "Tiny",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Giants",
+          "trait": "Giant",
+          "governor": "Evolving"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": true
+    },
+    "note": "Realm-scale experiment with editable starting conditions."
+  },
+  {
+    "id": "JBvuClxbGO4",
+    "title": "Can WEAK Humans Defeat STRONG Ones in WorldBox?",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Weakfolk",
+          "trait": "Weak",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Strongfolk",
+          "trait": "Strong",
+          "governor": "Evolving"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": true
+    },
+    "note": "Realm-scale experiment with editable starting conditions."
+  },
+  {
+    "id": "7O_NYQvpCwQ",
+    "title": "WorldBox But EVERYONE is an IDIOT!",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Lowland",
+          "trait": "Unskilled",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Upland",
+          "trait": "Unskilled",
+          "governor": "Evolving"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": true
+    },
+    "note": "Realm-scale experiment with editable starting conditions."
+  },
+  {
+    "id": "rFVxTa4go98",
+    "title": "I Left a WORLD of ONLY SNOW Alone for 500 Years in WorldBox!",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Snowhaven",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Frosthold",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        }
+      ],
+      "climate": "Snow",
+      "frontierYear": 12,
+      "expeditions": false,
+      "ageYears": 0
+    },
+    "note": "Climate changes terrain appearance and harvest. Optional age cycles change climate and yield. Biome physics differ from WorldBox."
+  },
+  {
+    "id": "pdmYn3tv7UQ",
+    "title": "Can SANTA Defeat his ELVES in WorldBox?",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "North court",
+          "trait": "Immortal",
+          "governor": "Evolving",
+          "species": "Human"
+        },
+        {
+          "name": "Elves",
+          "trait": "Swift",
+          "governor": "Evolving",
+          "species": "Elf"
+        }
+      ],
+      "climate": "Snow",
+      "frontierYear": 12,
+      "expeditions": true
+    },
+    "note": "Species expeditions move and fight using distinct health, reach and strength. The original mod abilities and individual creature life histories are not reproduced."
+  },
+  {
+    "id": "yicR7j7zzNY",
+    "title": "Can HUMANS Survive a MONKEY INVASION?",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Islanders",
+          "trait": "Ordinary",
+          "governor": "Evolving",
+          "species": "Human"
+        },
+        {
+          "name": "Primate horde",
+          "trait": "Swift",
+          "governor": "Evolving",
+          "species": "Ape"
+        }
+      ],
+      "incident": "Invasion",
+      "incidentYear": 10,
+      "intensity": 2,
+      "frontierYear": 12,
+      "expeditions": true
+    },
+    "note": "Species expeditions move and fight using distinct health, reach and strength. The original mod abilities and individual creature life histories are not reproduced."
+  },
+  {
+    "id": "g1mIENfFf2s",
+    "title": "Can TREES Defeat HUMANS in WorldBox?",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Grovefolk",
+          "trait": "Strong",
+          "governor": "Evolving",
+          "species": "Treant"
+        },
+        {
+          "name": "Humans",
+          "trait": "Ordinary",
+          "governor": "Evolving",
+          "species": "Human"
+        }
+      ],
+      "incident": "Awakened forest",
+      "incidentYear": 10,
+      "intensity": 2,
+      "frontierYear": 12,
+      "expeditions": true
+    },
+    "note": "Species expeditions move and fight using distinct health, reach and strength. The original mod abilities and individual creature life histories are not reproduced."
+  },
+  {
+    "id": "ZRlp3fGmRl0",
+    "title": "Can a Tiny God CONQUER the WORLD?",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Tiny god",
+          "trait": "Tiny",
+          "governor": "Evolving",
+          "founders": 1
+        },
+        {
+          "name": "Islanders",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": true
+    },
+    "note": "Proxy: founder or ruler-level experiment. Follow a named resident from founding or birth through death."
+  },
+  {
+    "id": "j06WPbTAX14",
+    "title": "Can Humans Survive the HOTTEST Place on Earth?",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Sun coast",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Oasis",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        }
+      ],
+      "climate": "Scorching",
+      "frontierYear": 12,
+      "expeditions": false
+    },
+    "note": "Climate changes terrain appearance and harvest. Optional age cycles change climate and yield. Biome physics differ from WorldBox."
+  },
+  {
+    "id": "0pmsE9qYkiI",
+    "title": "Can a Civilization SURVIVE the NORTH POLE?",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Ice coast",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Tundra reach",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        }
+      ],
+      "climate": "Snow",
+      "frontierYear": 12,
+      "expeditions": false
+    },
+    "note": "Climate changes terrain appearance and harvest. Optional age cycles change climate and yield. Biome physics differ from WorldBox."
+  },
+  {
+    "id": "BxirNIHwKHU",
+    "title": "I Left a MONOLITH Alone for 500 Years in WorldBox!",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Witnesses",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Keepers",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        }
+      ],
+      "incident": "Monolith",
+      "incidentYear": 1,
+      "intensity": 2,
+      "frontierYear": 12,
+      "expeditions": false
+    },
+    "note": "Scheduled district-scale incident. Spread, lifespan and effects follow OmniWorld rules."
+  },
+  {
+    "id": "dGLCYeufJt8",
+    "title": "I Trapped a Civilization in HELL for 500 YEARS!",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Ash coast",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Ember coast",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        }
+      ],
+      "climate": "Infernal",
+      "frontierYear": 12,
+      "expeditions": false
+    },
+    "note": "Climate changes terrain appearance and harvest. Optional age cycles change climate and yield. Biome physics differ from WorldBox."
+  },
+  {
+    "id": "QrTg2W7yrug",
+    "title": "Can ALIENS Defeat HUMANS in WorldBox?",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Visitors",
+          "trait": "Scholar",
+          "governor": "Evolving",
+          "species": "Visitor"
+        },
+        {
+          "name": "Humans",
+          "trait": "Ordinary",
+          "governor": "Evolving",
+          "species": "Human"
+        }
+      ],
+      "incident": "Invasion",
+      "incidentYear": 10,
+      "intensity": 2,
+      "frontierYear": 12,
+      "expeditions": true
+    },
+    "note": "Species expeditions move and fight using distinct health, reach and strength. The original mod abilities and individual creature life histories are not reproduced."
+  },
+  {
+    "id": "CqvJrLJ4CLs",
+    "title": "Can a Civilization SURVIVE KAIJUS in WorldBox?",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Port city",
+          "trait": "Ordinary",
+          "governor": "Evolving",
+          "species": "Human"
+        },
+        {
+          "name": "Inland refuge",
+          "trait": "Ordinary",
+          "governor": "Evolving",
+          "species": "Colossus",
+          "founders": 1
+        }
+      ],
+      "incidentYear": 10,
+      "intensity": 2,
+      "frontierYear": 1,
+      "expeditions": true
+    },
+    "note": "Species expeditions move and fight using distinct health, reach and strength. The original mod abilities and individual creature life histories are not reproduced."
+  },
+  {
+    "id": "bavIpvpHTiQ",
+    "title": "WorldBox BUT Kingdoms Get GUNS & NUKES",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Iron court",
+          "trait": "Strong",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Free cities",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        }
+      ],
+      "incident": "Blast",
+      "incidentYear": 10,
+      "intensity": 2,
+      "frontierYear": 12,
+      "expeditions": true
+    },
+    "note": "Proxy: a district-scale blast damages people and soil. Individual weapon and mod effects are unavailable."
+  },
+  {
+    "id": "xOg9WHTHk_U",
+    "title": "Can a STARVING Kingdom Defeat a Rich One?",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Hungry kingdom",
+          "trait": "Ordinary",
+          "governor": "Evolving",
+          "supplies": 4
+        },
+        {
+          "name": "Rich kingdom",
+          "trait": "Ordinary",
+          "governor": "Evolving",
+          "supplies": 220
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": false
+    },
+    "note": "Realm-scale experiment with editable starting conditions."
+  },
+  {
+    "id": "2H-wlRqzmDI",
+    "title": "I Made CHICKENS and RABBITS Go to WAR in WorldBox!",
+    "format": "Video",
+    "setup": {
+      "factions": [
+        {
+          "name": "Chickens",
+          "trait": "Swift",
+          "governor": "Evolving",
+          "species": "Fowl"
+        },
+        {
+          "name": "Rabbits",
+          "trait": "Lucky",
+          "governor": "Evolving",
+          "species": "Rabbit"
+        }
+      ],
+      "frontierYear": 1,
+      "expeditions": true
+    },
+    "note": "Species expeditions move and fight using distinct health, reach and strength. The original mod abilities and individual creature life histories are not reproduced."
+  },
+  {
+    "id": "hlyXbozWu9Y",
+    "title": "How to Make ANY Creature a GIANT in WorldBox",
+    "format": "Short",
+    "setup": {
+      "factions": [
+        {
+          "name": "Giants",
+          "trait": "Giant",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Ordinary folk",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": false
+    },
+    "note": "Realm-scale experiment with editable starting conditions."
+  },
+  {
+    "id": "e_beaVnGu0w",
+    "title": "How To Create A Civilization With ANY Creature In WorldBox",
+    "format": "Short",
+    "setup": {
+      "factions": [
+        {
+          "name": "Founders",
+          "trait": "Swift",
+          "governor": "Evolving",
+          "species": "Fowl"
+        },
+        {
+          "name": "Rivals",
+          "trait": "Lucky",
+          "governor": "Evolving",
+          "species": "Elf"
+        }
+      ],
+      "frontierYear": 12,
+      "expeditions": true
+    },
+    "note": "Species expeditions move and fight using distinct health, reach and strength. The original mod abilities and individual creature life histories are not reproduced."
+  },
+  {
+    "id": "zj0qDhATY6I",
+    "title": "NUGY vs JACKAL in WORLDBOX",
+    "format": "Short",
+    "setup": {
+      "factions": [
+        {
+          "name": "West court",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        },
+        {
+          "name": "East court",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        }
+      ],
+      "frontierYear": 1,
+      "expeditions": true
+    },
+    "note": "Realm-scale experiment with editable starting conditions."
+  },
+  {
+    "id": "PCHrpRSrKRY",
+    "title": "Godzilla FIGHTS King Kong in WorldBox",
+    "format": "Short",
+    "setup": {
+      "factions": [
+        {
+          "name": "Sea titan",
+          "trait": "Giant",
+          "governor": "Evolving",
+          "founders": 1,
+          "species": "Colossus"
+        },
+        {
+          "name": "Ape titan",
+          "trait": "Strong",
+          "governor": "Evolving",
+          "founders": 1,
+          "species": "Ape"
+        }
+      ],
+      "incidentYear": 10,
+      "intensity": 2,
+      "frontierYear": 1,
+      "expeditions": true
+    },
+    "note": "Species expeditions move and fight using distinct health, reach and strength. The original mod abilities and individual creature life histories are not reproduced."
+  },
+  {
+    "id": "ZqD_6SPSdiE",
+    "title": "Godzilla FIGHTS Iguanazilla in WorldBox",
+    "format": "Short",
+    "setup": {
+      "factions": [
+        {
+          "name": "Sea titan",
+          "trait": "Giant",
+          "governor": "Evolving",
+          "founders": 1,
+          "species": "Colossus"
+        },
+        {
+          "name": "Lizard titan",
+          "trait": "Swift",
+          "governor": "Evolving",
+          "founders": 1,
+          "species": "Colossus"
+        }
+      ],
+      "incidentYear": 10,
+      "intensity": 2,
+      "frontierYear": 1,
+      "expeditions": true
+    },
+    "note": "Species expeditions move and fight using distinct health, reach and strength. The original mod abilities and individual creature life histories are not reproduced."
+  },
+  {
+    "id": "f1iB0iuuubg",
+    "title": "I DROPPED a TUXIUM Bomb on a CIVILIZATION",
+    "format": "Short",
+    "setup": {
+      "factions": [
+        {
+          "name": "Port city",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Inland refuge",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        }
+      ],
+      "incident": "Blast",
+      "incidentYear": 1,
+      "intensity": 4,
+      "frontierYear": 12,
+      "expeditions": false
+    },
+    "note": "Proxy: a district-scale blast damages people and soil. Individual weapon and mod effects are unavailable."
+  },
+  {
+    "id": "wa6divoGWiM",
+    "title": "I Made EVERY TREE Come ALIVE in WorldBox",
+    "format": "Short",
+    "setup": {
+      "factions": [
+        {
+          "name": "Grovefolk",
+          "trait": "Ordinary",
+          "governor": "Evolving",
+          "species": "Treant"
+        },
+        {
+          "name": "Humans",
+          "trait": "Ordinary",
+          "governor": "Evolving",
+          "species": "Human"
+        }
+      ],
+      "incident": "Awakened forest",
+      "incidentYear": 10,
+      "intensity": 2,
+      "frontierYear": 12,
+      "expeditions": true
+    },
+    "note": "Species expeditions move and fight using distinct health, reach and strength. The original mod abilities and individual creature life histories are not reproduced."
+  },
+  {
+    "id": "1I_a5Ic3IWM",
+    "title": "How To Open WorldBox’s SECRET Debug Menu",
+    "format": "Short",
+    "note": "Tutorial for the WorldBox debug menu."
+  },
+  {
+    "id": "ERZJj9WyOh0",
+    "title": "How To Create The RAREST Biome In WorldBox",
+    "format": "Short",
+    "note": "Original crystal biome with distinct terrain and higher harvest. The WorldBox unlock sequence is specific to that game.",
+    "setup": {
+      "factions": [
+        {
+          "name": "Crystal vale",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Prism court",
+          "governor": "Evolving"
+        }
+      ],
+      "climate": "Crystal",
+      "frontierYear": 0
+    }
+  },
+  {
+    "id": "WE3WLmLB8UY",
+    "title": "WorldBox but I UNLEASH GREY GOO",
+    "format": "Short",
+    "setup": {
+      "factions": [
+        {
+          "name": "Port city",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Inland refuge",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        }
+      ],
+      "incident": "Grey tide",
+      "incidentYear": 10,
+      "intensity": 2,
+      "frontierYear": 12,
+      "expeditions": false
+    },
+    "note": "Scheduled district-scale incident. Spread, lifespan and effects follow OmniWorld rules."
+  },
+  {
+    "id": "KvUK_yO6BEs",
+    "title": "Can a City Survive an ANTIMATTER Bomb?",
+    "format": "Short",
+    "setup": {
+      "factions": [
+        {
+          "name": "Port city",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Inland refuge",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        }
+      ],
+      "incident": "Blast",
+      "incidentYear": 1,
+      "intensity": 4,
+      "frontierYear": 12,
+      "expeditions": false
+    },
+    "note": "Proxy: a district-scale blast damages people and soil. Individual weapon and mod effects are unavailable."
+  },
+  {
+    "id": "gDVMd7oD1Xs",
+    "title": "Godzilla FIGHTS Mechagodzilla in WorldBox",
+    "format": "Short",
+    "setup": {
+      "factions": [
+        {
+          "name": "Sea titan",
+          "trait": "Giant",
+          "governor": "Evolving",
+          "founders": 1,
+          "species": "Colossus"
+        },
+        {
+          "name": "Machine titan",
+          "trait": "Strong",
+          "governor": "Evolving",
+          "founders": 1,
+          "species": "Machine"
+        }
+      ],
+      "incidentYear": 10,
+      "intensity": 2,
+      "frontierYear": 1,
+      "expeditions": true
+    },
+    "note": "Species expeditions move and fight using distinct health, reach and strength. The original mod abilities and individual creature life histories are not reproduced."
+  },
+  {
+    "id": "3gQ0HxVYuDI",
+    "title": "Can a City Survive GODZILLA in WorldBox?",
+    "format": "Short",
+    "setup": {
+      "factions": [
+        {
+          "name": "Port city",
+          "trait": "Ordinary",
+          "governor": "Evolving",
+          "species": "Human"
+        },
+        {
+          "name": "Inland refuge",
+          "trait": "Ordinary",
+          "governor": "Evolving",
+          "species": "Colossus",
+          "founders": 1
+        }
+      ],
+      "incidentYear": 10,
+      "intensity": 2,
+      "frontierYear": 1,
+      "expeditions": true
+    },
+    "note": "Species expeditions move and fight using distinct health, reach and strength. The original mod abilities and individual creature life histories are not reproduced."
+  },
+  {
+    "id": "HMm7hsijCow",
+    "title": "What HAPPENS if you drop a SUN NUKE on a city in Worldbox #worldbox",
+    "format": "Short",
+    "setup": {
+      "factions": [
+        {
+          "name": "Sun coast",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Refuge",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        }
+      ],
+      "incident": "Blast",
+      "incidentYear": 1,
+      "intensity": 4,
+      "frontierYear": 12,
+      "expeditions": false
+    },
+    "note": "Proxy: a district-scale blast damages people and soil. Individual weapon and mod effects are unavailable."
+  },
+  {
+    "id": "6im9gBHEV14",
+    "title": "What HAPPENS if you drop a NUKE on a city in Worldbox #worldbox",
+    "format": "Short",
+    "setup": {
+      "factions": [
+        {
+          "name": "Capital",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        },
+        {
+          "name": "Refuge",
+          "trait": "Ordinary",
+          "governor": "Evolving"
+        }
+      ],
+      "incident": "Blast",
+      "incidentYear": 1,
+      "intensity": 2,
+      "frontierYear": 12,
+      "expeditions": false
+    },
+    "note": "Proxy: a district-scale blast damages people and soil. Individual weapon and mod effects are unavailable."
+  },
+  {
+    "id": "Q98tlp8nrWU",
+    "title": "Dogs Vs Cats IN WORLDBOX #worldbox",
+    "format": "Short",
+    "setup": {
+      "factions": [
+        {
+          "name": "Dogs",
+          "trait": "Strong",
+          "governor": "Evolving",
+          "species": "Hound"
+        },
+        {
+          "name": "Cats",
+          "trait": "Swift",
+          "governor": "Evolving",
+          "species": "Cat"
+        }
+      ],
+      "frontierYear": 1,
+      "expeditions": true
+    },
+    "note": "Species expeditions move and fight using distinct health, reach and strength. The original mod abilities and individual creature life histories are not reproduced."
+  },
+  {
+    "id": "WD1GMAVVxPY",
+    "title": "Here's How To Unlock EVERYTHING in Worldbox #worldbox",
+    "format": "Short",
+    "note": "Tutorial for WorldBox unlocks."
+  },
+  {
+    "id": "cMr1kFHCB1U",
+    "title": "How Many ALIENS Does It Take To Defeat Crabzilla In WorldBox #worldbox",
+    "format": "Short",
+    "setup": {
+      "factions": [
+        {
+          "name": "Visitors",
+          "trait": "Scholar",
+          "governor": "Evolving",
+          "founders": 150,
+          "species": "Visitor"
+        },
+        {
+          "name": "Crab titan",
+          "trait": "Giant",
+          "governor": "Evolving",
+          "species": "Crab",
+          "founders": 1
+        }
+      ],
+      "incidentYear": 10,
+      "intensity": 2,
+      "frontierYear": 1,
+      "expeditions": true
+    },
+    "note": "Species expeditions move and fight using distinct health, reach and strength. The original mod abilities and individual creature life histories are not reproduced."
+  },
+  {
+    "id": "K-i-gUm7_fk",
+    "title": "Demons VS Cold Ones in WorldBox #worldbox",
+    "format": "Short",
+    "setup": {
+      "factions": [
+        {
+          "name": "Demons",
+          "trait": "Fierce",
+          "governor": "Evolving",
+          "species": "Demon"
+        },
+        {
+          "name": "Cold ones",
+          "trait": "Strong",
+          "governor": "Evolving",
+          "species": "Frostling"
+        }
+      ],
+      "climate": "Infernal",
+      "frontierYear": 1,
+      "expeditions": true
+    },
+    "note": "Species expeditions move and fight using distinct health, reach and strength. The original mod abilities and individual creature life histories are not reproduced."
+  },
+  {
+    "id": "N3ZuhsjRUTE",
+    "title": "How Many DRUIDS Does It Take To Defeat Crabzilla In WorldBox #worldbox",
+    "format": "Short",
+    "setup": {
+      "factions": [
+        {
+          "name": "Druids",
+          "trait": "Peaceful",
+          "governor": "Evolving",
+          "founders": 150,
+          "species": "Druid"
+        },
+        {
+          "name": "Crab titan",
+          "trait": "Giant",
+          "governor": "Evolving",
+          "species": "Crab",
+          "founders": 1
+        }
+      ],
+      "incidentYear": 10,
+      "intensity": 2,
+      "frontierYear": 1,
+      "expeditions": true
+    },
+    "note": "Species expeditions move and fight using distinct health, reach and strength. The original mod abilities and individual creature life histories are not reproduced."
+  }
+]

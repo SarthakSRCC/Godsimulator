@@ -1,11 +1,16 @@
-import { ArrowRight, Gamepad2, Mountain, Radio, Users } from "lucide-react";
+import { ArrowRight, Crown, Gamepad2, Mountain, Radio, Users } from "lucide-react";
 import type { ScenarioId } from "../../shared/contracts";
 
 interface StartScreenProps {
-  readonly onStart: (scenarioId: ScenarioId) => void;
+  readonly onStart: (scenarioId: ScenarioId | "twin-crowns") => void;
 }
 
 const scenarios = [
+  {
+    id: "twin-crowns" as const, eyebrow: "Shared-island experiment", title: "Twin Crowns",
+    description: "Choose a civilization experiment, tune its traits and species, then watch councils adapt as the island changes.",
+    facts: ["61 editable setups", "Evolving governors", "Species · territory · climate"], icon: Crown, tone: "empire"
+  },
   {
     id: "living-valley" as const,
     eyebrow: "One valley · two histories",

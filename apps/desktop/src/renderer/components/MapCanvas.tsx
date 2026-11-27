@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import type { HistoricalEventSnapshot, ResidentSnapshot, WorldSnapshot } from "../../shared/contracts";
 import { mountRenderer } from "../../../../../packages/renderer/src/index";
-import type { RendererController, RendererSnapshot, ResidentActivity } from "../../../../../packages/renderer/src/types";
+import type { CameraCommand, RendererController, RendererSnapshot, ResidentActivity } from "../../../../../packages/renderer/src/types";
 
 interface MapCanvasProps {
   readonly snapshot: WorldSnapshot;
   readonly selectedResidentId?: string;
   readonly selectedEvent?: HistoricalEventSnapshot;
+  readonly cameraCue?: { readonly sequence: number; readonly command: CameraCommand };
   readonly onSelectResident: (resident: ResidentSnapshot) => void;
+  readonly onSelectLocation?: (id: string) => void;
 }
 
 function drawTerrain(context: CanvasRenderingContext2D, width: number, height: number, snapshot: WorldSnapshot): void {
@@ -80,11 +82,14 @@ function drawTerrain(context: CanvasRenderingContext2D, width: number, height: n
   }
 }
 
-export function MapCanvas({ snapshot, selectedResidentId, selectedEvent, onSelectResident }: MapCanvasProps) {
+export function MapCanvas({ snapshot, selectedResidentId, selectedEvent, cameraCue, onSelectResident, onSelectLocation }: MapCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<RendererController>();
+  const markers = useRef(new Map<string, HTMLButtonElement>());
   const frameRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 800, height: 480 });
+  const cameraInitializedRef = useRef(false);
+  const zoomRef = useRef(1);
 
   useEffect(() => {
     const frame = frameRef.current;
@@ -102,7 +107,10 @@ export function MapCanvas({ snapshot, selectedResidentId, selectedEvent, onSelec
     if (!canvas) return;
     const context = canvas.getContext("2d");
     if (!context || typeof context.save !== "function") return;
-    rendererRef.current = mountRenderer(canvas);
+    rendererRef.current = mountRenderer(canvas, (id, point) => {
+      const marker = markers.current.get(id);
+      if (marker) marker.style.transform = `translate(${point.x}px, ${point.y}px)`;
+    });
     return () => { rendererRef.current?.dispose(); rendererRef.current = undefined; };
   }, []);
 
@@ -110,9 +118,12 @@ export function MapCanvas({ snapshot, selectedResidentId, selectedEvent, onSelec
     const renderer = rendererRef.current;
     if (!renderer) return;
     const activity = (value: string): ResidentActivity => value.includes("farm") ? "farm" : value.includes("game") ? "game" : value.includes("create") || value.includes("feed") ? "create" : value.includes("shop") ? "shop" : value.includes("repair") ? "hammer" : "walk";
-    const rain = snapshot.metrics.find((metric) => metric.id === "rainfall")?.value ?? 4;
-    const harvest = snapshot.metrics.find((metric) => metric.id === "harvest")?.value ?? 4;
-    const terrain = Array.from({ length: 84 }, (_, index) => ({
+    const rain = snapshot.metrics.find((metric) => metric.id.includes("rainfall"))?.value ?? 4;
+    const harvest = snapshot.metrics.find((metric) => metric.id.includes("harvest"))?.value ?? 4;
+    const liveTerrain = snapshot.terrain?.map((cell) => ({ id: cell.id, x: cell.x * 10, y: cell.y * 10, elevation: cell.elevation, rainfall: cell.rainfall, moisture: cell.moisture, cropHealth: Math.max(.1, Math.min(1, harvest / 12)),
+      biome: (cell.biome === "woodland" ? "forest" : cell.biome === "upland" ? "rock" : "meadow") as "forest" | "rock" | "meadow", ridge: cell.ridge,
+      ridgePreview: snapshot.ridge?.previewChoice !== undefined && snapshot.ridge.previewChoice !== "leave-unchanged" && snapshot.ridge.sites.find((site) => site.id === snapshot.ridge?.previewChoice)?.cellIds.includes(cell.id) }));
+    const terrain = liveTerrain ?? Array.from({ length: 84 }, (_, index) => ({
       x: (index % 12) * 100 + 50, y: Math.floor(index / 12) * 100 + 50,
       elevation: 12 + ((index * 17 + snapshot.tick) % 28), moisture: Math.max(.1, Math.min(1, rain / 8)), cropHealth: Math.max(.1, Math.min(1, harvest / 12)),
       biome: snapshot.scenarioId === "living-valley" ? ((index % 5 === 0 ? "forest" : index % 4 === 0 ? "field" : "meadow") as "forest" | "field" | "meadow") : "urban" as const,
@@ -120,40 +131,60 @@ export function MapCanvas({ snapshot, selectedResidentId, selectedEvent, onSelec
     }));
     const renderSnapshot: RendererSnapshot = {
       version: 1, id: `${snapshot.scenarioId}-${snapshot.branchId}`, kind: snapshot.scenarioId === "living-valley" ? "valley" : "city-comparison", tick: snapshot.tick, year: snapshot.year,
+      tickIntervalMs: snapshot.paused ? 0 : 500,
       worldSize: { width: 1200, height: 700 }, terrain,
-      residents: snapshot.residents.map((resident, index) => ({ id: resident.id, name: resident.name, position: { x: resident.position.x * 1200, y: resident.position.y * 700 }, facing: index % 2 ? -1 : 1, activity: activity(resident.activity), activityProgress: (snapshot.tick % 10) / 10, cityId: resident.cityId })),
+      residents: snapshot.residents.map((resident, index) => { const delivery = snapshot.deliveries?.find((item) => item.ownerResidentId === resident.id && item.phase !== "delivered" && item.phase !== "harvest"); const lane = snapshot.scenarioId === "living-valley" ? (index - (snapshot.residents.length - 1) / 2) * 13 : 0; return ({ id: resident.id, name: resident.name, position: { x: snapshot.scenarioId === "living-valley" ? resident.position.x * 1200 + lane : (resident.position.x - (resident.cityId === "city-games" ? .5 : 0)) * 2400, y: resident.position.y * 700 + (index % 2 ? 4 : -4) }, facing: index % 2 ? -1 : 1, activity: activity(resident.activity), activityProgress: (index * .381966 + snapshot.tick * .4) % 1, cityId: resident.cityId,
+        activeLoad: delivery ? { id: delivery.id, amount: delivery.amount, phase: delivery.phase as "pickup" | "carry" | "unload" } : undefined, selected: resident.id === selectedResidentId }); }),
       locations: snapshot.scenarioId === "living-valley" ? [
-        { id: "alder", name: "Alder", kind: "settlement", position: { x: 300, y: 350 } }, { id: "dunmere", name: "Dunmere", kind: "settlement", position: { x: 900, y: 350 } }
+        ...(snapshot.settlements?.map((settlement) => ({ id: settlement.id, name: `${settlement.name} store`, kind: "settlement" as const, position: { x: settlement.x * 10, y: settlement.y * 10 }, rainfall: settlement.rainfall, dailyHarvest: settlement.dailyHarvest, availableFood: settlement.availableFood })) ?? []),
+        ...(snapshot.farms?.map((farm) => ({ id: farm.id, name: farm.id.replaceAll("-", " "), kind: "farm" as const, position: { x: farm.x * 10 + 50, y: farm.y * 10 + 50 }, moisture: farm.moisture, dailyHarvest: farm.dailyHarvest, depleted: farm.moisture < .55 })) ?? [])
       ] : [
         { id: "lumen-studio", name: "Lumen creator space", kind: "creator-workspace", position: { x: 260, y: 350 }, cityId: "city-reels" },
         { id: "orbit-studio", name: "Orbit game studio", kind: "game-studio", position: { x: 920, y: 350 }, cityId: "city-games" }
       ],
       cities: snapshot.cities?.map((city, index) => ({ id: city.id, name: city.name, treatment: city.treatment, accent: index ? "#6957a5" : "#cf6c83", population: city.population })),
       conditions: { wind: { x: 1, y: 0 }, waterLevel: Math.max(.2, Math.min(1, rain / 8)), waterFlow: .6, cropHealth: Math.max(.2, Math.min(1, harvest / 12)), smoke: .15, timeOfDay: (snapshot.tick % 24) / 24 },
-      ridge: snapshot.ridge ? { visible: true, raised: snapshot.ridge.raised, label: "Western ridge" } : undefined
+      ridge: snapshot.ridge ? { visible: snapshot.ridge.raised || (snapshot.ridge.previewChoice !== undefined && snapshot.ridge.previewChoice !== "leave-unchanged"), raised: snapshot.ridge.raised,
+        preview: snapshot.ridge.previewChoice !== undefined, label: snapshot.ridge.sites.find((site) => site.id === (snapshot.ridge?.previewChoice ?? snapshot.ridge?.choice))?.name ?? "Ridge site",
+        cellIds: snapshot.ridge.sites.find((site) => site.id === (snapshot.ridge?.previewChoice ?? snapshot.ridge?.choice))?.cellIds ?? [] } : undefined
     };
     renderer.render(renderSnapshot);
+    if (!cameraInitializedRef.current) { renderer.setCamera({ type: "overview" }); cameraInitializedRef.current = true; }
+  }, [snapshot, size, selectedResidentId]);
+
+  useEffect(() => {
+    const renderer = rendererRef.current;
+    if (!renderer) return;
     renderer.setCamera(snapshot.cameraMode === "automatic" ? { type: "overview" } : { type: "zoom", zoom: 1.35 });
-  }, [snapshot, size]);
+  }, [snapshot.cameraMode]);
+
+  useEffect(() => {
+    if (cameraCue) rendererRef.current?.setCamera(cameraCue.command);
+  }, [cameraCue]);
+
+  const pick = (event: React.MouseEvent<HTMLCanvasElement>): void => {
+    const canvas = canvasRef.current; const renderer = rendererRef.current;
+    if (!canvas || !renderer) return;
+    const bounds = canvas.getBoundingClientRect();
+    const result = renderer.pick({ x: event.clientX - bounds.left, y: event.clientY - bounds.top });
+    if (result?.type === "resident") { const resident = snapshot.residents.find((item) => item.id === result.id); if (resident) onSelectResident(resident); }
+    else if (result?.type === "location") onSelectLocation?.(result.id);
+  };
+
+  const zoom = (event: React.WheelEvent<HTMLCanvasElement>): void => {
+    event.preventDefault();
+    zoomRef.current = Math.max(.55, Math.min(3, zoomRef.current * (event.deltaY < 0 ? 1.16 : .86)));
+    rendererRef.current?.setCamera({ type: "zoom", zoom: zoomRef.current });
+  };
 
   return (
     <div className="map-frame" ref={frameRef} aria-label={`${snapshot.scenarioName} map`}>
-      <canvas ref={canvasRef} aria-hidden="true" />
+      <canvas ref={canvasRef} aria-label="Interactive valley map" onClick={pick} onWheel={zoom} />
       <div className="map-frame__legend">
         <span>{snapshot.overlay}</span>
         <span>Tick {snapshot.tick}</span>
       </div>
-      {snapshot.residents.map((resident) => (
-        <button
-          key={resident.id}
-          className={`resident-marker ${selectedResidentId === resident.id ? "resident-marker--selected" : ""}`}
-          style={{ left: `${resident.position.x * 100}%`, top: `${resident.position.y * 100}%` }}
-          onClick={() => onSelectResident(resident)}
-          aria-label={`Inspect ${resident.name}, ${resident.activity}`}
-        >
-          <span>{resident.name.split(" ").map((part) => part[0]).join("")}</span>
-        </button>
-      ))}
+      {snapshot.scenarioId === "reels-vs-games" ? snapshot.residents.map((resident) => <button key={resident.id} className={`resident-marker ${selectedResidentId === resident.id ? "resident-marker--selected" : ""}`} ref={(element) => { if (element) markers.current.set(resident.id, element); else markers.current.delete(resident.id); }} onClick={() => onSelectResident(resident)} aria-label={`Inspect ${resident.name}, ${resident.activity}`}><span>{resident.name.split(" ").map((part) => part[0]).join("")}</span></button>) : null}
       {selectedEvent ? (
         <span
           className="event-ping"

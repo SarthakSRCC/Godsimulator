@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
-import { createWorld, forkWorld, getSnapshot, loadWorld, saveWorld, step, type World } from "../../../../packages/sim/src/index";
+import { createWorld, getRidgeFootprint, getSnapshot, loadWorld, PairedValley, RIDGE_SITES, saveWorld, step, type RidgeSiteId, type ValleyChoice, type World } from "../../../../packages/sim/src/index";
 import { createSociety, DEFAULT_RULES, getPreset, getSocietySnapshot, stepSociety, type SocietyRules, type SocietyState } from "../../../../packages/modern/src/index";
-import type { CitySnapshot, HistoricalEventSnapshot, MetricSnapshot, OverlayId, ResidentSnapshot, ScenarioId, SimulationSpeed, WorkerCommand, WorkerMessage, WorldSnapshot } from "../shared/contracts";
+import type { CitySnapshot, HistoricalEventSnapshot, MetricSnapshot, OverlayId, ResidentSnapshot, RidgeChoiceId, ScenarioId, SimulationSpeed, WorkerCommand, WorkerMessage, WorldSnapshot } from "../shared/contracts";
 
 const VALLEY_SEED = "living-valley-1042";
 const MODERN_SEED = 2038;
@@ -13,8 +13,9 @@ let presentationSequence = 0;
 let cameraMode: "automatic" | "manual" = "automatic";
 let valley: World = createWorld(VALLEY_SEED);
 let savedValley: string | undefined;
-let baselineMetrics: readonly MetricSnapshot[] | undefined;
-let ridgeRaisedAtTick: number | undefined;
+const pairedValley = new PairedValley();
+let choiceCheckpoint: { id: string; save: string } | undefined;
+let previewChoice: RidgeChoiceId | undefined;
 let modernLeft: SocietyState;
 let modernRight: SocietyState;
 let modernLeftRules: SocietyRules;
@@ -32,34 +33,51 @@ const fixed = (value: number, digits = 1): number => Number(value.toFixed(digits
 
 function valleyMetrics(world: World): readonly MetricSnapshot[] {
   const snapshot = getSnapshot(world);
-  const east = world.settlements.find((item) => item.id === "settlement-dunmere") ?? world.settlements[1]!;
-  const eastRain = snapshot.activeWeather.settlementRainfall[east.id] ?? snapshot.activeWeather.meanRainfall;
-  const harvest = world.farms.filter((farm) => farm.settlementId === east.id).reduce((sum, farm) => sum + farm.lastYield, 0);
-  return [
-    { id: "rainfall", label: "East rainfall", unit: "mm/tick", value: fixed(eastRain, 2) },
-    { id: "harvest", label: "East harvest", unit: "food/tick", value: fixed(harvest, 2) },
-    { id: "reserves", label: "Food reserves", unit: "food", value: fixed(east.food, 2) }
-  ];
+  return world.settlements.flatMap((settlement) => {
+    const rainfall = snapshot.activeWeather.settlementRainfall[settlement.id] ?? snapshot.activeWeather.meanRainfall;
+    const harvest = world.farms.filter((farm) => farm.settlementId === settlement.id).reduce((sum, farm) => sum + farm.lastYield, 0);
+    return [
+      { id: `${settlement.id}:rainfall`, label: `${settlement.name} rainfall`, unit: "mm/tick", value: fixed(rainfall, 2) },
+      { id: `${settlement.id}:harvest`, label: `${settlement.name} daily harvest`, unit: "food/tick", value: fixed(harvest, 2) },
+      { id: `${settlement.id}:food`, label: `${settlement.name} available food`, unit: "food", value: fixed(settlement.food, 2) },
+    ];
+  });
 }
 
 function valleySnapshot(): WorldSnapshot {
-  const snapshot = getSnapshot(valley); const metrics = valleyMetrics(valley);
-  const residents: ResidentSnapshot[] = valley.residents.filter((resident) => resident.alive).map((resident) => ({
-    id: resident.id, name: resident.name, position: { x: resident.position.x / valley.bounds.width, y: resident.position.y / valley.bounds.height },
-    age: Math.floor(resident.ageDays / valley.ticksPerYear), household: resident.householdId, activity: resident.activity, yesterdayIncome: 0,
-    todayChoices: [resident.activity, "care", "rest"], reason: "The deterministic utility schedule selected this activity from local food, care and travel constraints."
-  }));
-  const events: HistoricalEventSnapshot[] = valley.chronicle.slice(-14).reverse().map((event) => ({
+  const pair = pairedValley.state;
+  const treatment = pair?.treatment ?? valley;
+  const control = pair?.control ?? treatment;
+  const snapshot = getSnapshot(treatment); const metrics = valleyMetrics(treatment); const controlMetrics = valleyMetrics(control);
+  const residents: ResidentSnapshot[] = treatment.residents.filter((resident) => resident.alive).map((resident) => {
+    const delivery = treatment.deliveries.find((job) => job.ownerResidentId === resident.id && job.phase !== "delivered");
+    const destination = delivery && treatment.settlements.find((item) => item.id === delivery.destinationSettlementId);
+    return ({
+    id: resident.id, name: resident.name, position: { x: resident.position.x / treatment.bounds.width, y: resident.position.y / treatment.bounds.height },
+    age: Math.floor(resident.ageDays / treatment.ticksPerYear), household: resident.householdId, activity: resident.activity, yesterdayIncome: 0,
+    todayChoices: delivery ? [delivery.phase, `carry ${fixed(delivery.amount, 2)} food`, `to ${destination?.name ?? delivery.destinationSettlementId}`] : [resident.activity, "care", "rest"],
+    reason: delivery ? `${resident.name} owns ${delivery.id}, carrying grain from ${delivery.sourceFarmId} to ${destination?.name ?? delivery.destinationSettlementId}.` : "The deterministic utility schedule selected this activity from local food, care and travel constraints."
+  }); });
+  const events: HistoricalEventSnapshot[] = treatment.chronicle.slice(-14).reverse().map((event) => ({
     id: event.id, tick: event.tick, title: event.type.split("-").map((part) => part[0]!.toUpperCase() + part.slice(1)).join(" "), summary: event.summary,
     subjects: event.affectedPeople, contributingEventIds: event.contributingEventIds,
-    position: { x: event.location.x / valley.bounds.width, y: event.location.y / valley.bounds.height },
+    position: { x: event.location.x / treatment.bounds.width, y: event.location.y / treatment.bounds.height },
     tone: event.provenance === "player-command" ? "intervention" : event.type.includes("food") ? "economy" : "world"
   }));
-  const comparison = metrics.slice(0, 2).map((metric) => ({ ...metric, baselineValue: baselineMetrics?.find((item) => item.id === metric.id)?.value ?? metric.value }));
-  return { source: "production-adapter", scenarioId: "living-valley", scenarioName: "Living Valley", seed: valley.seed, branchId: valley.branchId,
-    tick: valley.tick, year: snapshot.year, paused, speed, overlay, presentation: { sequence: ++presentationSequence, wallClockMilliseconds: performance.now() },
+  const comparison = metrics.map((metric) => ({ ...metric, baselineValue: controlMetrics.find((item) => item.id === metric.id)?.value ?? metric.value }));
+  const sites = (Object.values(RIDGE_SITES) as typeof RIDGE_SITES[RidgeSiteId][]).map((site) => ({ id: site.id, name: site.name, settlementId: site.settlementId, cellIds: getRidgeFootprint(treatment, site.id) }));
+  const farms = treatment.farms.map((farm) => { const cell = treatment.terrain.find((item) => item.id === farm.cellId)!; return { id: farm.id, cellId: farm.cellId, settlementId: farm.settlementId, x: cell.x, y: cell.y, moisture: farm.moisture, dailyHarvest: farm.lastYield, fieldInventory: farm.fieldInventory }; });
+  const settlements = treatment.settlements.map((settlement) => ({ id: settlement.id, name: settlement.name, x: settlement.position.x, y: settlement.position.y,
+    rainfall: snapshot.activeWeather.settlementRainfall[settlement.id] ?? snapshot.activeWeather.meanRainfall,
+    dailyHarvest: treatment.farms.filter((farm) => farm.settlementId === settlement.id).reduce((sum, farm) => sum + farm.lastYield, 0), availableFood: settlement.food }));
+  return { source: "production-adapter", scenarioId: "living-valley", scenarioName: "Living Valley", seed: treatment.seed, branchId: treatment.branchId,
+    tick: treatment.tick, year: snapshot.year, paused, speed, overlay, presentation: { sequence: ++presentationSequence, wallClockMilliseconds: performance.now() },
     cameraMode, saveAvailable: savedValley !== undefined, residents, events, metrics,
-    ridge: { raised: ridgeRaisedAtTick !== undefined, raisedAtTick: ridgeRaisedAtTick, baseBranchId: "main", interventionBranchId: valley.branchId, comparison } };
+    worldBounds: treatment.bounds, wind: snapshot.activeWeather.windVector,
+    terrain: treatment.terrain.map((cell) => ({ id: cell.id, x: cell.x, y: cell.y, elevation: cell.elevation, rainfall: cell.rainfall, moisture: cell.soilMoisture, biome: cell.biome, ridge: cell.ridge })), farms, settlements,
+    deliveries: treatment.deliveries.map((job) => { const owner = treatment.residents.find((item) => item.id === job.ownerResidentId)!; const destination = treatment.settlements.find((item) => item.id === job.destinationSettlementId)!; return { id: job.id, sourceFarmId: job.sourceFarmId, ownerResidentId: job.ownerResidentId, ownerName: owner.name, amount: job.amount, destinationSettlementId: job.destinationSettlementId, destinationName: destination.name, phase: job.phase, progress: job.progress, x: job.position.x, y: job.position.y }; }),
+    ridge: { raised: pair?.choice !== undefined && pair.choice !== "leave-unchanged", raisedAtTick: pair?.committedAtTick, choice: pair?.choice, checkpointId: choiceCheckpoint?.id, previewChoice,
+      baseBranchId: control.branchId, interventionBranchId: treatment.branchId, comparison, sites } };
 }
 
 function modernResidents(side: "left" | "right", state: SocietyState): ResidentSnapshot[] {
@@ -102,7 +120,10 @@ function modernSnapshot(): WorldSnapshot {
 
 function emitSnapshot(): void { self.postMessage({ type: "snapshot", snapshot: scenarioId === "living-valley" ? valleySnapshot() : modernSnapshot() } satisfies WorkerMessage); }
 function advance(ticks: number): void {
-  if (scenarioId === "living-valley") valley = step(valley, { type: "advance-time", ticks }).world;
+  if (scenarioId === "living-valley") {
+    if (pairedValley.state) { pairedValley.advance(ticks); valley = pairedValley.state!.treatment; }
+    else valley = step(valley, { type: "advance-time", ticks }).world;
+  }
   else for (let index = 0; index < ticks; index += 1) { modernLeft = stepSociety(modernLeft, modernLeftRules); modernRight = stepSociety(modernRight, modernRightRules); }
 }
 setInterval(() => { if (!paused) { advance(speed); emitSnapshot(); } }, 500);
@@ -110,15 +131,18 @@ setInterval(() => { if (!paused) { advance(speed); emitSnapshot(); } }, 500);
 self.addEventListener("message", (event: MessageEvent<WorkerCommand>) => {
   try {
     switch (event.data.type) {
-      case "configure": scenarioId = event.data.scenarioId; paused = true; speed = 1; overlay = scenarioId === "living-valley" ? "terrain" : "income"; cameraMode = "automatic"; savedValley = undefined; baselineMetrics = undefined; ridgeRaisedAtTick = undefined; valley = createWorld(VALLEY_SEED); resetModern(); break;
+      case "configure": scenarioId = event.data.scenarioId; paused = true; speed = 1; overlay = scenarioId === "living-valley" ? "terrain" : "income"; cameraMode = "automatic"; savedValley = undefined; choiceCheckpoint = undefined; previewChoice = undefined; pairedValley.clear(); valley = createWorld(VALLEY_SEED); resetModern(); break;
       case "play": paused = false; break;
       case "pause": paused = true; break;
       case "step": paused = true; advance(1); break;
       case "speed": speed = event.data.speed; break;
       case "overlay": overlay = event.data.overlay; break;
-      case "save-original": if (scenarioId !== "living-valley") throw new Error("Only Living Valley supports this save slot."); savedValley = saveWorld(valley); baselineMetrics = valleyMetrics(valley); break;
-      case "reload-original": if (!savedValley) throw new Error("Save the original valley first."); valley = loadWorld(savedValley); ridgeRaisedAtTick = undefined; paused = true; break;
-      case "raise-ridge": if (scenarioId !== "living-valley") throw new Error("Raise ridge is only valid in Living Valley."); if (ridgeRaisedAtTick === undefined) { if (savedValley) valley = forkWorld(loadWorld(savedValley)); baselineMetrics ??= valleyMetrics(valley); ridgeRaisedAtTick = valley.tick; valley = step(valley, { type: "raise-ridge", x: 60, height: 34, halfWidth: 6 }).world; } break;
+      case "save-original": if (scenarioId !== "living-valley") throw new Error("Only Living Valley supports this save slot."); savedValley = saveWorld(valley); break;
+      case "reload-original": if (!savedValley) throw new Error("Save the original valley first."); valley = loadWorld(savedValley); pairedValley.clear(); choiceCheckpoint = undefined; previewChoice = undefined; paused = true; break;
+      case "preview-ridge": if (scenarioId !== "living-valley") throw new Error("Ridge choices are only valid in Living Valley."); if (pairedValley.state) throw new Error("Use Try another history before choosing a different site."); choiceCheckpoint ??= pairedValley.createCheckpoint(valley); previewChoice = event.data.choice; paused = true; break;
+      case "cancel-ridge-preview": previewChoice = undefined; break;
+      case "commit-ridge": if (scenarioId !== "living-valley") throw new Error("Ridge choices are only valid in Living Valley."); choiceCheckpoint ??= pairedValley.createCheckpoint(valley); pairedValley.confirm(choiceCheckpoint.save, event.data.checkpointId, event.data.choice as ValleyChoice); valley = pairedValley.state!.treatment; previewChoice = undefined; paused = true; break;
+      case "try-another-history": { const pair = pairedValley.state; if (!pair) throw new Error("No intervention checkpoint is available."); valley = loadWorld(pair.checkpoint); choiceCheckpoint = { id: pair.checkpointId, save: pair.checkpoint }; pairedValley.clear(); previewChoice = undefined; paused = true; break; }
       case "camera": cameraMode = event.data.mode; break;
     }
     emitSnapshot();

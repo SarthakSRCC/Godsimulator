@@ -7,6 +7,8 @@ import {
   forkWorld,
   getSnapshot,
   loadWorld,
+  PairedValley,
+  getRidgeFootprint,
   saveWorld,
   step,
 } from "../dist/index.js";
@@ -21,7 +23,7 @@ function runReference() {
   const world = createWorld(REFERENCE_SEED);
   step(world, [
     { type: "raise-ridge", id: "raise-central-ridge", x: 60, height: 80 },
-    { type: "advance-time", id: "observe-rain-shadow", ticks: 240 },
+    { type: "advance-time", id: "observe-rain-shadow", ticks: 300 },
   ]);
   return world;
 }
@@ -30,6 +32,91 @@ test("same seed and command sequence produces an identical save hash", () => {
   const left = runReference();
   const right = runReference();
   assert.equal(hash(left), hash(right));
+});
+
+test("paired no-action worlds stay byte-equal from a nonzero checkpoint at every play speed", () => {
+  const source = createWorld("living-valley-1042");
+  step(source, { type: "advance-time", ticks: 7 });
+  const pair = new PairedValley();
+  const checkpoint = pair.createCheckpoint(source);
+  assert.equal(pair.confirm(checkpoint.save, checkpoint.id, "leave-unchanged"), true);
+  for (const speed of [1, 2, 4, 4, 2, 1]) {
+    pair.advance(speed);
+    assert.equal(saveWorld(pair.state.control), saveWorld(pair.state.treatment));
+    assert.equal(pair.state.control.tick, pair.state.treatment.tick);
+  }
+});
+
+test("paired confirmation is idempotent and rejects stale or conflicting commits", () => {
+  const source = createWorld("living-valley-1042");
+  step(source, { type: "advance-time", ticks: 3 });
+  const pair = new PairedValley();
+  const checkpoint = pair.createCheckpoint(source);
+  assert.equal(pair.confirm(checkpoint.save, checkpoint.id, "alder-ridge"), true);
+  const committed = saveWorld(pair.state.treatment);
+  assert.equal(pair.confirm(checkpoint.save, checkpoint.id, "alder-ridge"), false);
+  assert.equal(saveWorld(pair.state.treatment), committed);
+  assert.throws(() => pair.confirm(checkpoint.save, checkpoint.id, "dunmere-ridge"), /already active/);
+  assert.throws(() => pair.confirm(checkpoint.save, `${checkpoint.id}-stale`, "alder-ridge"), /changed after this preview/);
+});
+
+test("retry and reload reproduce the same ridge history from exact checkpoint bytes", () => {
+  const source = createWorld("living-valley-1042");
+  step(source, { type: "advance-time", ticks: 11 });
+  const pair = new PairedValley();
+  const checkpoint = pair.createCheckpoint(source);
+  pair.confirm(checkpoint.save, checkpoint.id, "dunmere-ridge");
+  pair.advance(8);
+  const first = saveWorld(pair.state.treatment);
+  pair.retry("dunmere-ridge");
+  pair.advance(8);
+  assert.equal(saveWorld(pair.state.treatment), first);
+  assert.equal(pair.state.control.tick, pair.state.treatment.tick);
+});
+
+test("ridge preview footprint is exactly the set altered by commit", () => {
+  const world = createWorld("living-valley-1042");
+  const before = new Map(world.terrain.map((cell) => [cell.id, cell.elevation]));
+  const preview = getRidgeFootprint(world, "alder-ridge").sort();
+  step(world, { type: "raise-ridge", siteId: "alder-ridge" });
+  const altered = world.terrain.filter((cell) => cell.elevation !== before.get(cell.id)).map((cell) => cell.id).sort();
+  assert.deepEqual(altered, preview);
+});
+
+test("one grain load has a source, owner, amount and destination and credits the store once", () => {
+  const world = createWorld("living-valley-1042");
+  step(world, { type: "advance-time", ticks: 1 });
+  const job = world.deliveries[0];
+  assert.ok(job?.sourceFarmId);
+  assert.ok(job?.ownerResidentId);
+  assert.ok(job?.destinationSettlementId);
+  assert.ok(job?.amount > 0);
+  assert.equal(job.phase, "pickup");
+  const farm = world.farms.find((item) => item.id === job.sourceFarmId);
+  const beforePickup = farm.fieldInventory;
+  step(world, { type: "advance-time", ticks: 1 });
+  assert.equal(job.phase, "carry");
+  assert.equal(farm.fieldInventory, Number((beforePickup + farm.lastYield - job.amount).toFixed(6)));
+  while (job.phase !== "delivered") step(world, { type: "advance-time", ticks: 1 });
+  const deliveries = world.chronicle.filter((event) => event.type === "food-delivered" && event.summary.includes(job.id.split(":delivery:")[0] ? job.amount.toFixed(2) : ""));
+  const matching = deliveries.filter((event) => event.affectedPeople.includes(job.ownerResidentId));
+  assert.equal(matching.length, 1);
+  const storeChange = matching[0].beforeAfter.find((change) => change.measure === "available food");
+  assert.equal(Number((Number(storeChange.after) - Number(storeChange.before)).toFixed(6)), job.amount);
+  assert.equal(world.accounting.food.discrepancy, 0);
+});
+
+test("saving halfway through a delivery resumes to the identical single unload", () => {
+  const original = createWorld("living-valley-1042");
+  step(original, { type: "advance-time", ticks: 4 });
+  const active = original.deliveries.find((job) => job.phase === "carry");
+  assert.ok(active);
+  const restored = loadWorld(saveWorld(original));
+  step(original, { type: "advance-time", ticks: 5 });
+  step(restored, { type: "advance-time", ticks: 5 });
+  assert.equal(saveWorld(restored), saveWorld(original));
+  const unloads = original.chronicle.filter((event) => event.type === "food-delivered" && event.affectedPeople.includes(active.ownerResidentId));
+  assert.equal(unloads.length, 1);
 });
 
 test("save/load reproduces all later outcomes", () => {

@@ -98,7 +98,7 @@ Lucide's 1.75px outline family is used at 16–20px. Icon-only buttons always re
 
 ### Motion
 
-The only ambient motion is the map's state change at simulation ticks. UI feedback uses 140–220ms transitions; reduced motion removes transforms and shortens fades.
+Residents move between simulation updates. Water reflections and tree crowns respond to flow and wind. Reduced-motion mode shows each tick directly and holds atmospheric effects still. UI feedback uses 140–220ms transitions; reduced motion removes transforms and shortens fades.
 
 ### Content and data visualization
 

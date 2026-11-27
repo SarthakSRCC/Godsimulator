@@ -29,6 +29,21 @@ export interface Farm {
   moisture: number;
   lastYield: number;
   cumulativeYield: number;
+  fieldInventory: number;
+}
+
+export type DeliveryPhase = "harvest" | "pickup" | "carry" | "unload" | "delivered";
+
+export interface DeliveryJob {
+  id: string;
+  sourceFarmId: string;
+  ownerResidentId: string;
+  amount: number;
+  destinationSettlementId: string;
+  phase: DeliveryPhase;
+  progress: number;
+  position: Point;
+  credited: boolean;
 }
 
 export interface FoodLedger {
@@ -69,7 +84,7 @@ export interface Household {
   migrationPressure: number;
 }
 
-export type Activity = "farm" | "consume" | "trade" | "migrate" | "care";
+export type Activity = "farm" | "carry" | "unload" | "consume" | "trade" | "migrate" | "care";
 
 export interface Resident {
   id: string;
@@ -103,6 +118,8 @@ export type ChronicleEventType =
   | "rainfall"
   | "soil-moisture"
   | "food-produced"
+  | "food-picked-up"
+  | "food-delivered"
   | "food-consumed"
   | "food-shortage"
   | "food-traded"
@@ -150,18 +167,33 @@ export interface World {
   lastMoistureEventByFarm: Record<string, string>;
   lastProductionEventBySettlement: Record<string, string>;
   lastConsumptionEventBySettlement: Record<string, string>;
+  deliveries: DeliveryJob[];
+  deliverySequence: number;
 }
 
 export interface RaiseRidgeCommand {
   type: "raise-ridge";
   /** Stable caller ID. Generated deterministically when omitted. */
   id?: string;
-  /** X coordinate of the north/south ridge. */
-  x: number;
-  /** Elevation added to affected cells. */
-  height: number;
+  /** Validated gameplay site. Coordinates remain supported for save compatibility. */
+  siteId?: RidgeSiteId;
+  /** X coordinate of the north/south ridge. Required when siteId is omitted. */
+  x?: number;
+  /** Elevation added to affected cells. Required when siteId is omitted. */
+  height?: number;
   /** Half-width of the affected band. Defaults to 4. */
   halfWidth?: number;
+}
+
+export type RidgeSiteId = "alder-ridge" | "dunmere-ridge";
+
+export interface RidgeSite {
+  readonly id: RidgeSiteId;
+  readonly name: string;
+  readonly settlementId: string;
+  readonly x: number;
+  readonly height: number;
+  readonly halfWidth: number;
 }
 
 export interface AdvanceTimeCommand {
@@ -217,6 +249,8 @@ export interface WorldSnapshot {
   dayOfYear: number;
   bounds: WorldBounds;
   terrain: TerrainCell[];
+  farms: Farm[];
+  deliveries: DeliveryJob[];
   settlements: Array<Pick<Settlement, "id" | "name" | "position" | "food" | "shortageDays"> & { population: number }>;
   residents: ResidentSnapshot[];
   activeWeather: WeatherState;

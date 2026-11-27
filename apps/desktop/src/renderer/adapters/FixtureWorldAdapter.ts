@@ -1,4 +1,4 @@
-import type { WorkerCommand, WorkerMessage, ScenarioId, OverlayId, SimulationSpeed, WorldSnapshot } from "../../shared/contracts";
+import type { WorkerCommand, WorkerMessage, ScenarioId, OverlayId, RidgeChoiceId, SimulationSpeed, WorldSnapshot } from "../../shared/contracts";
 import type { WorldAdapter } from "./types";
 
 function deepFreeze<T>(value: T): T {
@@ -40,7 +40,10 @@ export class FixtureWorldAdapter implements WorldAdapter {
   step(): void { this.send({ type: "step" }); }
   setSpeed(speed: SimulationSpeed): void { this.send({ type: "speed", speed }); }
   setOverlay(overlay: OverlayId): void { this.send({ type: "overlay", overlay }); }
-  raiseRidge(): void { this.send({ type: "raise-ridge" }); }
+  previewRidge(choice: RidgeChoiceId): void { this.send({ type: "preview-ridge", choice }); }
+  cancelRidgePreview(): void { this.send({ type: "cancel-ridge-preview" }); }
+  commitRidge(choice: RidgeChoiceId, checkpointId: string): void { this.send({ type: "commit-ridge", choice, checkpointId }); }
+  tryAnotherHistory(): void { this.send({ type: "try-another-history" }); }
   saveOriginal(): void { this.send({ type: "save-original" }); }
   reloadOriginal(): void { this.send({ type: "reload-original" }); }
   setCameraMode(mode: "automatic" | "manual"): void { this.send({ type: "camera", mode }); }

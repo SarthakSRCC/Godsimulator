@@ -1,3 +1,4 @@
+import {configureCouncil,councilStatus,requestCouncil} from "./council";
 import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { app, BrowserWindow, ipcMain, protocol } from "electron";
@@ -90,6 +91,17 @@ function registerLocalProtocol(): void {
 }
 
 function registerHostCalls(): void {
+  function trusted(event: Electron.IpcMainInvokeEvent){
+    const frame=event.senderFrame;
+    if(!frame || frame!==event.sender.mainFrame)throw Error("Invalid governor caller.");
+    const url=new URL(frame.url);
+    if(url.protocol==="omniworld:" && url.hostname==="app")return;
+    if(!app.isPackaged && process.env.VITE_DEV_SERVER_URL && url.origin===new URL(process.env.VITE_DEV_SERVER_URL).origin)return;
+    throw Error("Invalid governor origin.");
+  }
+  ipcMain.handle("council:status",event=>{trusted(event);return councilStatus();});
+  ipcMain.handle("council:configure",(event,p,m,k)=>{trusted(event);configureCouncil(p,m,k);});
+  ipcMain.handle("council:decide",(event,p,brief)=>{trusted(event);return requestCouncil(p,brief);});
   ipcMain.handle("recording:get-state", () => recorder.getState());
   ipcMain.handle("recording:start", (event, raw: unknown) => {
     const window = BrowserWindow.fromWebContents(event.sender);

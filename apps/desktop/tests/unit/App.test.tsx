@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { App } from "../../src/renderer/App";
 import type { WorldAdapter, WorldAdapterFactory } from "../../src/renderer/adapters/types";
 import { createFixtureSnapshot } from "../../src/renderer/adapters/developmentFixtures";
-import type { OmniHostApi, OverlayId, RecordingState, ScenarioId, SimulationSpeed, WorldSnapshot } from "../../src/shared/contracts";
+import type { OmniHostApi, OverlayId, RecordingState, RidgeChoiceId, ScenarioId, SimulationSpeed, WorldSnapshot } from "../../src/shared/contracts";
 
 const baseRecordingState: RecordingState = {
   status: "idle",
@@ -32,6 +32,8 @@ class TestAdapter implements WorldAdapter {
   speed: SimulationSpeed = 1;
   overlay: OverlayId;
   ridgeRaisedAtTick?: number;
+  previewChoice?: RidgeChoiceId;
+  choice?: RidgeChoiceId;
   sequence = 0;
   onSnapshot?: (snapshot: WorldSnapshot) => void;
 
@@ -45,14 +47,17 @@ class TestAdapter implements WorldAdapter {
   step(): void { this.paused = true; this.tick += 1; this.emit(); }
   setSpeed(speed: SimulationSpeed): void { this.speed = speed; this.emit(); }
   setOverlay(overlay: OverlayId): void { this.overlay = overlay; this.emit(); }
-  raiseRidge(): void { this.ridgeRaisedAtTick ??= this.tick; this.emit(); }
+  previewRidge(choice: RidgeChoiceId): void { this.previewChoice = choice; this.emit(); }
+  cancelRidgePreview(): void { this.previewChoice = undefined; this.emit(); }
+  commitRidge(choice: RidgeChoiceId): void { this.choice = choice; this.previewChoice = undefined; this.ridgeRaisedAtTick = this.tick; this.emit(); }
+  tryAnotherHistory(): void { this.choice = undefined; this.ridgeRaisedAtTick = undefined; this.emit(); }
   saveOriginal(): void { this.emit(); }
   reloadOriginal(): void { this.emit(); }
   setCameraMode(): void { this.emit(); }
   dispose(): void {}
   private emit(): void {
     this.sequence += 1;
-    this.onSnapshot?.(createFixtureSnapshot(this.scenarioId, {
+    const snapshot = createFixtureSnapshot(this.scenarioId, {
       tick: this.tick,
       paused: this.paused,
       speed: this.speed,
@@ -60,7 +65,8 @@ class TestAdapter implements WorldAdapter {
       ridgeRaisedAtTick: this.ridgeRaisedAtTick,
       presentationSequence: this.sequence,
       wallClockMilliseconds: this.sequence * 20
-    }));
+    });
+    this.onSnapshot?.(snapshot.ridge ? { ...snapshot, ridge: { ...snapshot.ridge, checkpointId: "test-checkpoint", previewChoice: this.previewChoice, choice: this.choice, raised: this.choice !== undefined && this.choice !== "leave-unchanged", raisedAtTick: this.ridgeRaisedAtTick } } : snapshot);
   }
 }
 
@@ -114,16 +120,15 @@ describe("OmniWorld first playable", () => {
     expect(harness.adapters[0]?.tick).toBe(1);
   });
 
-  it("raises the ridge once and exposes the branch comparison", async () => {
+  it("previews and commits a validated ridge choice", async () => {
     const user = userEvent.setup();
     const harness = adapterHarness();
     render(<App adapterFactory={harness.factory} host={createHost()} />);
     await user.click(screen.getByRole("button", { name: "Play Living Valley" }));
-    await user.click(await screen.findByRole("button", { name: "Raise western ridge" }));
-
-    expect(screen.getByRole("button", { name: "Ridge raised at tick 0" })).toBeDisabled();
-    expect(screen.getByText("Same seed and save; only the ridge command differs.")).toBeVisible();
-    expect(screen.getByText("Western ridge raised")).toBeVisible();
+    await user.click(await screen.findByRole("button", { name: /Alder ridge/ }));
+    await user.click(screen.getByRole("button", { name: "Confirm this history" }));
+    expect(screen.getByText("Committed at tick 0; both histories now advance together.")).toBeVisible();
+    expect(screen.getByText(/Values are measured on both independent worlds/)).toBeVisible();
   });
 
   it("shows recorder host failures without claiming success", async () => {

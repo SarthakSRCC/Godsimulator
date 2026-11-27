@@ -9,7 +9,7 @@ import type {
   ResidentSnapshot
 } from "./types";
 import { solveCharacterPose } from "./rig/character-rig";
-import { smokePosition, vegetationSway, waterDashOffset } from "./rig/environment-rig";
+import { smokePosition, vegetationSway } from "./rig/environment-rig";
 import { solveToolPose } from "./rig/tool-rig";
 
 type DetailTier = RendererMetrics["detailTier"];
@@ -65,6 +65,9 @@ class WorldRenderer implements RendererController {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private snapshot: Readonly<RendererSnapshot> | null = null;
+  private origins = new Map<string, ResidentSnapshot>();
+  private transitionStart = 0;
+  private groundTexture: CanvasPattern | null = null;
   private camera: CameraState = { x: 600, y: 360, zoom: 0.82 };
   private targetCamera: CameraState = { ...this.camera };
   private followPersonId: string | null = null;
@@ -81,7 +84,7 @@ class WorldRenderer implements RendererController {
   private reducedMotion = false;
   private lowPowerFallback = false;
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, private readonly placeMarker?: (id: string, point: Point) => void) {
     const context = canvas.getContext("2d", { alpha: false, desynchronized: true });
     if (!context) throw new Error("OmniWorld renderer requires CanvasRenderingContext2D.");
     this.canvas = canvas;
@@ -96,11 +99,34 @@ class WorldRenderer implements RendererController {
 
   render(snapshot: Readonly<RendererSnapshot>): void {
     if (snapshot.version !== 1) throw new Error(`Unsupported renderer snapshot version: ${String(snapshot.version)}`);
+    const previous = this.snapshot;
+    const now = performance.now();
+    if (!snapshot.tickIntervalMs || this.reducedMotion || previous?.id !== snapshot.id || previous.tick > snapshot.tick) {
+      this.origins.clear();
+    } else if (previous.tick !== snapshot.tick) {
+      const amount = this.transitionAmount(now);
+      this.origins = new Map(previous.residents.map(person => [person.id, this.sampleResident(person, amount)]));
+      this.transitionStart = now;
+    }
     this.snapshot = snapshot;
     if (this.camera.x === 600 && snapshot.worldSize.width !== 1200) {
       this.camera = { x: snapshot.worldSize.width / 2, y: snapshot.worldSize.height / 2, zoom: 0.82 };
       this.targetCamera = { ...this.camera };
     }
+  }
+
+  private transitionAmount(now: number): number {
+    const duration = this.snapshot?.tickIntervalMs;
+    return duration ? clamp((now - this.transitionStart) / duration, 0, 1) : 1;
+  }
+
+  private sampleResident(person: ResidentSnapshot, amount: number): ResidentSnapshot {
+    const previous = this.origins.get(person.id);
+    if (!previous || amount >= 1) return person;
+    const x = mix(previous.position.x, person.position.x, amount);
+    const y = mix(previous.position.y, person.position.y, amount);
+    const phaseAdvance = fract(person.activityProgress - previous.activityProgress);
+    return { ...person, position: { x, y }, activityProgress: fract(previous.activityProgress + phaseAdvance * amount) };
   }
 
   setCamera(command: CameraCommand): void {
@@ -205,7 +231,7 @@ class WorldRenderer implements RendererController {
       if (this.frameIntervals.length > 600) this.frameIntervals.shift();
     }
     this.updateCamera(dt);
-    this.draw(now / 1000);
+    this.draw(this.reducedMotion ? 0 : now / 1000);
     const elapsed = performance.now() - start;
     this.frameTimes.push(elapsed);
     if (this.frameTimes.length > 600) this.frameTimes.shift();
@@ -216,8 +242,9 @@ class WorldRenderer implements RendererController {
     if (this.snapshot && this.followPersonId) {
       const person = this.snapshot.residents.find((candidate) => candidate.id === this.followPersonId);
       if (person) {
-        this.targetCamera.x = person.position.x;
-        this.targetCamera.y = person.position.y;
+        const { position } = this.sampleResident(person, this.transitionAmount(this.lastTime));
+        this.targetCamera.x = position.x;
+        this.targetCamera.y = position.y;
       }
     }
     const amount = this.reducedMotion ? 1 : 1 - Math.exp(-dt * 6.5);
@@ -234,7 +261,7 @@ class WorldRenderer implements RendererController {
 
   private overviewZoom(snapshot: Readonly<RendererSnapshot>): number {
     const availableWidth = snapshot.kind === "city-comparison" ? (this.canvas.clientWidth - 8) / 2 : this.canvas.clientWidth;
-    return clamp(Math.min(availableWidth / snapshot.worldSize.width, this.canvas.clientHeight / snapshot.worldSize.height) * 0.93, 0.55, 1.2);
+    return clamp(Math.min(availableWidth / snapshot.worldSize.width, this.canvas.clientHeight / snapshot.worldSize.height) * 0.93, 0.12, 1.2);
   }
 
   private draw(time: number): void {
@@ -261,8 +288,8 @@ class WorldRenderer implements RendererController {
   private drawAtmosphere(width: number, height: number, timeOfDay: number): void {
     const daylight = clamp(Math.sin(timeOfDay * Math.PI), 0.18, 1);
     const gradient = this.ctx.createLinearGradient(0, 0, 0, height);
-    gradient.addColorStop(0, daylight > 0.35 ? "#8bc5cf" : "#354b67");
-    gradient.addColorStop(0.56, daylight > 0.35 ? "#c8d7b3" : "#687065");
+    gradient.addColorStop(0, `rgb(${mix(53,139,daylight)} ${mix(75,197,daylight)} ${mix(103,207,daylight)})`);
+    gradient.addColorStop(0.56, `rgb(${mix(104,200,daylight)} ${mix(112,215,daylight)} ${mix(101,179,daylight)})`);
     gradient.addColorStop(1, "#5f795d");
     this.ctx.fillStyle = gradient;
     this.ctx.fillRect(0, 0, width, height);
@@ -275,7 +302,12 @@ class WorldRenderer implements RendererController {
     this.ctx.clip();
     this.applyWorldTransform(viewport);
     this.drawGround(snapshot, time);
+    this.ctx.save();
+    this.ctx.beginPath();
+    this.ctx.rect(0, 0, snapshot.worldSize.width, snapshot.worldSize.height);
+    this.ctx.clip();
     this.drawRiver(snapshot, time);
+    this.ctx.restore();
     this.drawRidge(snapshot);
     this.drawRoads(snapshot);
     this.drawFields(snapshot, time);
@@ -335,6 +367,26 @@ class WorldRenderer implements RendererController {
     this.ctx.fillStyle = "#6f925f";
     this.ctx.fillRect(0, 0, width, height);
     const tier = this.detailTier();
+    if (snapshot.terrain.some((terrain) => terrain.id)) {
+      const cellWidth = width / 12;
+      const cellHeight = height / 7;
+      for (const terrain of snapshot.terrain) {
+        const wet = clamp(terrain.moisture, 0, 1);
+        const high = clamp((terrain.elevation - 12) / 60, 0, 1);
+        const hue = terrain.biome === "rock" ? 35 : terrain.biome === "field" ? 48 : terrain.biome === "forest" ? 112 : 88;
+        this.ctx.fillStyle = `hsl(${hue} ${24 + wet * 22}% ${38 + wet * 13 - high * 9}%)`;
+        this.ctx.fillRect(terrain.x, terrain.y, cellWidth + 1, cellHeight + 1);
+        if ((terrain.rainfall ?? 0) > 5.5) {
+          this.ctx.strokeStyle = "rgba(70,126,145,.32)";
+          this.ctx.lineWidth = 2;
+          for (let stripe = 14; stripe < cellWidth; stripe += 24) line(this.ctx, { x: terrain.x + stripe, y: terrain.y + 8 }, { x: terrain.x + stripe - 15, y: terrain.y + cellHeight - 8 }, 2, "rgba(70,126,145,.32)");
+        }
+      }
+      this.drawCalls += snapshot.terrain.length;
+      this.drawGroundTexture(width, height);
+      this.drawVegetation(snapshot, time);
+      return;
+    }
     const cell = tier === "regional" ? 36 : 24;
     for (let y = 0; y < height; y += cell) {
       for (let x = 0; x < width; x += cell) {
@@ -345,8 +397,29 @@ class WorldRenderer implements RendererController {
         this.ctx.fillRect(x, y, cell + 1, cell + 1);
       }
     }
-    if (tier !== "regional") this.drawVegetation(snapshot, time);
+    this.drawGroundTexture(width, height);
+    this.drawVegetation(snapshot, time);
     this.drawCalls += Math.ceil(width / cell) * Math.ceil(height / cell);
+  }
+
+  private drawGroundTexture(width: number, height: number): void {
+    if (!this.groundTexture) {
+      const tile = document.createElement("canvas");
+      tile.width = tile.height = 192;
+      const brush = tile.getContext("2d");
+      if (!brush) return;
+      for (let i = 0; i < 125; i++) {
+        const x = hash(i, 17) * 192;
+        const y = hash(i, 31) * 192;
+        line(brush, { x, y }, { x: x + 3, y: y - 3 }, 1.4, "rgba(245,235,177,.28)");
+        line(brush, { x, y }, { x: x - 2, y: y - 4 }, 1, "rgba(41,70,47,.22)");
+      }
+      this.groundTexture = this.ctx.createPattern(tile, "repeat");
+    }
+    if (this.groundTexture) {
+      this.ctx.fillStyle = this.groundTexture;
+      this.ctx.fillRect(0, 0, width, height);
+    }
   }
 
   private drawVegetation(snapshot: Readonly<RendererSnapshot>, time: number): void {
@@ -357,13 +430,21 @@ class WorldRenderer implements RendererController {
       const y = 55 + hash(index, 8) * (snapshot.worldSize.height - 110);
       if (x > 400 && x < 800 && y > 260 && y < 570) continue;
       const scale = 0.7 + hash(index, 5) * 0.7;
+      this.ctx.fillStyle = "rgba(33,54,40,.21)";
+      this.ctx.beginPath();
+      this.ctx.ellipse(x + 6 * scale, y + 3, 11 * scale, 4 * scale, -.18, 0, TAU);
+      this.ctx.fill();
       line(this.ctx, { x, y: y + 5 }, { x: x + sway * scale, y: y - 17 * scale }, 3.2, PALETTE.timber);
       this.ctx.fillStyle = index % 3 === 0 ? "#345f4d" : "#467454";
       this.ctx.beginPath();
       this.ctx.ellipse(x + sway * scale, y - 21 * scale, 9 * scale, 14 * scale, sway * 0.025, 0, TAU);
       this.ctx.fill();
+      this.ctx.fillStyle = index % 3 === 0 ? "#668e60" : "#81a064";
+      this.ctx.beginPath();
+      this.ctx.ellipse(x + sway * scale - 2 * scale, y - 25 * scale, 6 * scale, 9 * scale, -.2, 0, TAU);
+      this.ctx.fill();
     }
-    this.drawCalls += 152;
+    this.drawCalls += 304;
   }
 
   private drawRiver(snapshot: Readonly<RendererSnapshot>, time: number): void {
@@ -382,17 +463,42 @@ class WorldRenderer implements RendererController {
     this.ctx.strokeStyle = depleted ? "#6e93a0" : PALETTE.water;
     this.ctx.lineWidth = width;
     this.ctx.stroke(path);
-    this.ctx.setLineDash([16, 22]);
-    this.ctx.lineDashOffset = waterDashOffset(time, snapshot.conditions.waterFlow);
-    this.ctx.strokeStyle = depleted ? "rgba(228,235,219,.45)" : "rgba(231,248,237,.72)";
-    this.ctx.lineWidth = Math.max(2, width * 0.12);
-    this.ctx.stroke(path);
-    this.ctx.setLineDash([]);
-    this.drawCalls += 3;
+    const channels = [
+      [70, -20, 230, 130, 330, 145, 430, 276],
+      [430, 276, 530, 410, 670, 378, 790, 515],
+      [790, 515, 900, 650, 1060, 600, 1190, 760]
+    ] as const;
+    for (const [x0,y0,x1,y1,x2,y2,x3,y3] of channels) {
+      for (let i = 0; i < 24; i++) {
+        const t = fract(i / 24 + time * snapshot.conditions.waterFlow * .026);
+        const u = 1 - t;
+        const x = u**3*x0 + 3*u*u*t*x1 + 3*u*t*t*x2 + t**3*x3;
+        const y = u**3*y0 + 3*u*u*t*y1 + 3*u*t*t*y2 + t**3*y3;
+        const offset = (hash(i, 41) - .5) * width * .75;
+        const opacity = Math.sin(t * Math.PI) * .65;
+        line(this.ctx, { x: x - 3, y: y + offset }, { x: x + 3 + hash(i, 7)*5, y: y + offset - 1 }, 1.6, `rgba(224,247,233,${opacity})`);
+      }
+    }
+    this.drawCalls += 75;
   }
 
   private drawRidge(snapshot: Readonly<RendererSnapshot>): void {
     if (!snapshot.ridge?.visible) return;
+    const footprint = new Set(snapshot.ridge.cellIds ?? []);
+    const cells = snapshot.terrain.filter((cell) => cell.id && footprint.has(cell.id));
+    if (cells.length) {
+      for (const cell of cells) {
+        const cellWidth = snapshot.worldSize.width / 12;
+        const cellHeight = snapshot.worldSize.height / 7;
+        this.ctx.fillStyle = snapshot.ridge.preview ? "rgba(238,191,88,.28)" : "rgba(94,67,48,.55)";
+        this.ctx.fillRect(cell.x, cell.y, cellWidth, cellHeight);
+        this.ctx.strokeStyle = snapshot.ridge.preview ? "#ffd66d" : "#ead4a5";
+        this.ctx.lineWidth = snapshot.ridge.preview ? 4 : 3;
+        this.ctx.strokeRect(cell.x + 2, cell.y + 2, cellWidth - 4, cellHeight - 4);
+      }
+      this.drawCalls += cells.length * 2;
+      return;
+    }
     const raised = snapshot.ridge.raised;
     const points = [
       { x: 220, y: 250 }, { x: 315, y: 190 }, { x: 430, y: 222 }, { x: 535, y: 160 },
@@ -437,7 +543,8 @@ class WorldRenderer implements RendererController {
   private drawFields(snapshot: Readonly<RendererSnapshot>, time: number): void {
     const depleted = snapshot.conditions.cropHealth < 0.38;
     const tier = this.detailTier();
-    const fields = [
+    const liveFields = snapshot.locations.filter((location) => location.kind === "farm");
+    const fields = liveFields.length ? liveFields.map((location) => ({ x: location.position.x, y: location.position.y, w: 92, h: 68, angle: 0, location })) : [
       { x: 338, y: 493, w: 118, h: 82, angle: 0.1 },
       { x: 710, y: 515, w: 145, h: 94, angle: -0.08 },
       { x: 820, y: 375, w: 105, h: 72, angle: 0.14 }
@@ -447,17 +554,22 @@ class WorldRenderer implements RendererController {
       this.ctx.translate(field.x, field.y);
       this.ctx.rotate(field.angle);
       roundedRect(this.ctx, -field.w / 2, -field.h / 2, field.w, field.h, 7);
-      this.ctx.fillStyle = depleted ? "#9c724d" : PALETTE.field;
+      const fieldDry = "location" in field ? (field.location.moisture ?? 1) < .55 : depleted;
+      this.ctx.fillStyle = fieldDry ? "#9c724d" : PALETTE.field;
       this.ctx.fill();
-      if (tier !== "regional") {
-        const rows = depleted ? 4 : 8;
+      {
+        const rows = fieldDry || tier === "regional" ? 4 : 8;
         for (let row = 0; row < rows; row += 1) {
           const y = -field.h / 2 + 10 + row * ((field.h - 20) / Math.max(1, rows - 1));
           const sway = this.reducedMotion ? 0 : Math.sin(time * 2 + row) * snapshot.conditions.wind.x * 2;
-          line(this.ctx, { x: -field.w / 2 + 7, y }, { x: field.w / 2 - 7 + sway, y }, 2, depleted ? "#6f543b" : "#77934d");
+          line(this.ctx, { x: -field.w / 2 + 7, y }, { x: field.w / 2 - 7 + sway, y }, 2, fieldDry ? "#6f543b" : "#77934d");
         }
       }
       this.ctx.restore();
+      if ("location" in field) {
+        const screen = this.worldToScreen(field.location.position);
+        this.hits.push({ type: "location", id: field.location.id, name: field.location.name, worldPoint: field.location.position, screenX: screen.x, screenY: screen.y, radius: Math.max(18, 42 * this.camera.zoom) });
+      }
       this.drawCalls += tier === "regional" ? 1 : 9;
     }
   }
@@ -465,19 +577,14 @@ class WorldRenderer implements RendererController {
   private drawLocations(snapshot: Readonly<RendererSnapshot>, time: number, cityId?: string): void {
     for (const location of snapshot.locations) {
       if (location.cityId !== cityId) continue;
+      if (location.kind === "farm") continue;
       this.drawLocation(location, time, snapshot.conditions.wind);
     }
   }
 
   private drawLocation(location: Readonly<LocationSnapshot>, time: number, wind: Point): void {
     const tier = this.detailTier();
-    if (tier === "regional") {
-      this.ctx.fillStyle = location.kind === "settlement" ? PALETTE.paper : PALETTE.roof;
-      this.ctx.beginPath();
-      this.ctx.arc(location.position.x, location.position.y, location.kind === "settlement" ? 10 : 6, 0, TAU);
-      this.ctx.fill();
-      this.drawCalls += 1;
-    } else if (location.kind === "farm") {
+    if (location.kind === "farm") {
       this.drawBarn(location.position.x, location.position.y, location.depleted ?? false, time, wind);
     } else {
       const color = location.kind === "workshop" ? PALETTE.timber : PALETTE.roof;
@@ -565,24 +672,35 @@ class WorldRenderer implements RendererController {
       this.visibleResidents += residents.length;
       return;
     }
-    for (const resident of residents) {
-      if (tier === "regional") {
+    const amount = this.transitionAmount(this.lastTime);
+    for (const target of residents) {
+      const resident = this.sampleResident(target, amount);
+      const deEmphasize = this.followPersonId !== null && resident.id !== this.followPersonId && tier !== "regional";
+      if (deEmphasize) {
+        this.ctx.save();
+        this.ctx.globalAlpha = 0.18;
+      }
+      if (tier === "regional" && residents.length > 100) {
+        if (resident.selected) { this.ctx.strokeStyle = PALETTE.warning; this.ctx.lineWidth = 2; this.ctx.beginPath(); this.ctx.arc(resident.position.x, resident.position.y, 8, 0, TAU); this.ctx.stroke(); }
         this.ctx.fillStyle = "#f2d5a5";
         this.ctx.beginPath();
         this.ctx.arc(resident.position.x, resident.position.y, 3.5, 0, TAU);
         this.ctx.fill();
         this.drawCalls += 1;
       } else {
+        if (resident.selected) { this.ctx.strokeStyle = PALETTE.warning; this.ctx.lineWidth = 2; this.ctx.beginPath(); this.ctx.ellipse(resident.position.x, resident.position.y + 3, 15, 6, 0, 0, TAU); this.ctx.stroke(); }
         this.drawResident(resident, time, tier);
       }
+      if (deEmphasize) this.ctx.restore();
       this.visibleResidents += 1;
       const screen = this.worldToScreen(resident.position, viewport);
+      if (cityId) this.placeMarker?.(resident.id, screen);
       this.hits.push({ type: "resident", id: resident.id, name: resident.name, worldPoint: resident.position, cityId: resident.cityId, screenX: screen.x, screenY: screen.y, radius: Math.max(10, 14 * this.camera.zoom) });
     }
   }
 
   private drawResident(resident: Readonly<ResidentSnapshot>, time: number, tier: DetailTier): void {
-    const scale = tier === "close-up" ? 1.15 : 0.85;
+    const scale = tier === "close-up" ? 1.15 : tier === "regional" ? .44 : .85;
     const x = resident.position.x;
     const y = resident.position.y;
     const progress = fract(resident.activityProgress);
@@ -592,6 +710,10 @@ class WorldRenderer implements RendererController {
     const hammering = resident.activity === "hammer" || resident.activity === "farm";
     const pose = solveCharacterPose({ x, y }, phase, scale, walking ? "walk" : "work", facing);
     const { hip, chest, head, leftFoot, rightFoot, leftKnee, rightKnee, stride } = pose;
+    this.ctx.fillStyle = "rgba(21,42,37,.27)";
+    this.ctx.beginPath();
+    this.ctx.ellipse(x + 2 * scale, y + scale, 10 * scale, 3 * scale, 0, 0, TAU);
+    this.ctx.fill();
     line(this.ctx, hip, leftKnee, 4 * scale, "#3b5561");
     line(this.ctx, leftKnee, leftFoot, 3.5 * scale, "#2f3d43");
     line(this.ctx, hip, rightKnee, 4 * scale, "#3b5561");
@@ -599,7 +721,8 @@ class WorldRenderer implements RendererController {
     line(this.ctx, { x: leftFoot.x - facing * 2, y: leftFoot.y }, { x: leftFoot.x + facing * 4, y: leftFoot.y }, 3, "#273738");
     line(this.ctx, { x: rightFoot.x - facing * 2, y: rightFoot.y }, { x: rightFoot.x + facing * 4, y: rightFoot.y }, 3, "#273738");
     line(this.ctx, hip, chest, 9 * scale, resident.cityId ? "#526a87" : "#8b4e3f");
-    if (hammering) this.drawToolAction(chest, resident, phase, scale);
+    if (resident.activeLoad) this.drawCarryAction(chest, resident, phase, scale, tier);
+    else if (hammering) this.drawToolAction(chest, resident, phase, scale);
     else this.drawWalkingArms(chest, phase, stride, scale);
     line(this.ctx, chest, { x: head.x, y: head.y + 5 * scale }, 4 * scale, "#d5a878");
     this.ctx.fillStyle = "#e1b07d";
@@ -610,7 +733,7 @@ class WorldRenderer implements RendererController {
     this.ctx.beginPath();
     this.ctx.arc(head.x - facing * 1.3, head.y - 2, 5.6 * scale, Math.PI, TAU);
     this.ctx.fill();
-    this.drawCalls += hammering ? 18 : 15;
+    this.drawCalls += resident.activeLoad ? 20 : hammering ? 18 : 15;
     void time;
   }
 
@@ -623,6 +746,28 @@ class WorldRenderer implements RendererController {
     line(this.ctx, chest, rightElbow, 3.2 * scale, "#d5a878");
     line(this.ctx, rightElbow, { x: rightElbow.x + swing * 0.35, y: rightElbow.y + 8 * scale }, 2.7 * scale, "#d5a878");
     void phase;
+  }
+
+  private drawCarryAction(chest: Point, resident: Readonly<ResidentSnapshot>, phase: number, scale: number, tier: DetailTier): void {
+    const facing = resident.facing;
+    const transfer = resident.activeLoad?.phase === "pickup" ? Math.max(0, Math.cos(phase)) * 5 : resident.activeLoad?.phase === "unload" ? Math.max(0, Math.sin(phase)) * 4 : 0;
+    const load = { x: chest.x + facing * 8 * scale, y: chest.y + (16 + transfer) * scale };
+    const leftHand = { x: load.x - facing * 5 * scale, y: load.y - 3 * scale };
+    const rightHand = { x: load.x + facing * 5 * scale, y: load.y - 3 * scale };
+    const leftElbow = { x: chest.x - facing * 7 * scale, y: chest.y + 9 * scale };
+    const rightElbow = { x: chest.x + facing * 10 * scale, y: chest.y + 8 * scale };
+    line(this.ctx, chest, leftElbow, 3.2 * scale, "#d5a878");
+    line(this.ctx, leftElbow, leftHand, 2.8 * scale, "#d5a878");
+    line(this.ctx, chest, rightElbow, 3.2 * scale, "#d5a878");
+    line(this.ctx, rightElbow, rightHand, 2.8 * scale, "#d5a878");
+    this.ctx.fillStyle = "#b78343";
+    roundedRect(this.ctx, load.x - 8 * scale, load.y - 7 * scale, 16 * scale, 14 * scale, 4 * scale);
+    this.ctx.fill();
+    this.ctx.strokeStyle = "#6f4b2d";
+    this.ctx.lineWidth = 1.5 * scale;
+    this.ctx.stroke();
+    line(this.ctx, { x: load.x - 7 * scale, y: load.y - 4 * scale }, { x: load.x + 7 * scale, y: load.y - 4 * scale }, 1.4 * scale, "#ead4a5");
+    if (tier === "close-up" && resident.activeLoad) this.drawWorldBadge(load.x, load.y + 19 * scale, `${resident.activeLoad.amount.toFixed(1)} FOOD`, PALETTE.paper);
   }
 
   private drawToolAction(chest: Point, resident: Readonly<ResidentSnapshot>, phase: number, scale: number): void {
@@ -654,8 +799,9 @@ class WorldRenderer implements RendererController {
     if (snapshot.conditions.waterLevel < 0.35) this.drawWorldBadge(755, 478, "DEPLETED CHANNEL · 28%", "#f0b17c");
     if (snapshot.conditions.cropHealth < 0.38) this.drawWorldBadge(785, 610, "CROP STRESS · LOW YIELD", "#f0b17c");
     if (tier === "regional") {
-      this.drawWorldBadge(585, 430, "ALDER CROSSING", PALETTE.paper);
-      this.drawWorldBadge(865, 300, "DUNMERE", PALETTE.paper);
+      for (const settlement of snapshot.locations) {
+        if (settlement.kind === "settlement") this.drawWorldBadge(settlement.position.x, settlement.position.y + 38, settlement.name.toUpperCase(), PALETTE.paper);
+      }
     }
   }
 
@@ -692,11 +838,36 @@ class WorldRenderer implements RendererController {
     this.ctx.strokeStyle = "#596967";
     this.ctx.lineWidth = 48;
     const roads = [[{ x: 0, y: 390 }, { x: 1200, y: 390 }], [{ x: 500, y: 0 }, { x: 500, y: 720 }], [{ x: 920, y: 0 }, { x: 920, y: 720 }]];
+    for (const road of roads) line(this.ctx, road[0]!, road[1]!, 68, "#c6bfaa");
     for (const road of roads) {
       line(this.ctx, road[0]!, road[1]!, 48, "#596967");
       line(this.ctx, road[0]!, road[1]!, 2, "#d6c9a4");
     }
-    this.drawCalls += 6;
+    this.ctx.fillStyle = "#e6dfc7";
+    for (const x of [500, 920]) {
+      for (let stripe = -17; stripe <= 17; stripe += 7) {
+        this.ctx.fillRect(x - 40, 390 + stripe, 11, 3);
+        this.ctx.fillRect(x + 30, 390 + stripe, 11, 3);
+      }
+    }
+    for (let x = 45; x < 1180; x += 82) {
+      if (Math.abs(x - 500) < 45 || Math.abs(x - 920) < 45) continue;
+      for (const y of [350, 430]) {
+        this.ctx.fillStyle = "#667e64";
+        this.ctx.beginPath();
+        this.ctx.ellipse(x + 4, y + 3, 10, 5, 0, 0, TAU);
+        this.ctx.fill();
+        this.ctx.fillStyle = "#476f59";
+        this.ctx.beginPath();
+        this.ctx.arc(x, y - 5, 9, 0, TAU);
+        this.ctx.fill();
+        this.ctx.fillStyle = "#83a573";
+        this.ctx.beginPath();
+        this.ctx.arc(x - 2, y - 8, 6, 0, TAU);
+        this.ctx.fill();
+      }
+    }
+    this.drawCalls += 9;
   }
 
   private drawCityBlocks(index: number, snapshot: Readonly<RendererSnapshot>, time: number): void {
@@ -733,6 +904,17 @@ class WorldRenderer implements RendererController {
     this.ctx.fillStyle = color;
     roundedRect(this.ctx, x - width / 2, y - height / 2, width, height, 7);
     this.ctx.fill();
+    const roofY = y - height / 2;
+    this.ctx.fillStyle = "rgba(45,48,49,.28)";
+    this.ctx.fillRect(x - width / 2 + 2, roofY + 25, width - 4, 6);
+    this.ctx.fillStyle = "rgba(255,246,215,.4)";
+    this.ctx.fillRect(x - width / 2 + 4, roofY + 3, width - 8, 3);
+    for (let vent = 0; vent < 2; vent++) {
+      this.ctx.fillStyle = "#636f69";
+      this.ctx.fillRect(x + vent * 16, roofY + 9, 12, 8);
+      this.ctx.fillStyle = "#c3c9b6";
+      this.ctx.fillRect(x + vent * 16, roofY + 7, 11, 5);
+    }
     this.ctx.fillStyle = "rgba(245,236,208,.78)";
     const windows = Math.max(2, Math.floor(width / 30));
     for (let windowIndex = 0; windowIndex < windows; windowIndex += 1) {
@@ -745,7 +927,6 @@ class WorldRenderer implements RendererController {
   private drawCityHeader(viewport: { x: number; y: number; width: number; height: number }, name: string, treatment: string, accent: string): void {
     const x = viewport.x + 22;
     const y = viewport.y + 20;
-    this.ctx.setTransform(1, 0, 0, 1, 0, 0);
     roundedRect(this.ctx, x, y, Math.min(260, viewport.width - 44), 59, 8);
     this.ctx.fillStyle = "rgba(17,38,37,.87)";
     this.ctx.fill();
@@ -775,6 +956,6 @@ class WorldRenderer implements RendererController {
 }
 
 /** Mounts an isolated renderer on a caller-owned canvas. The caller retains snapshot ownership. */
-export function mountRenderer(canvas: HTMLCanvasElement): RendererController {
-  return new WorldRenderer(canvas);
+export function mountRenderer(canvas: HTMLCanvasElement, placeMarker?: (id: string, point: Point) => void): RendererController {
+  return new WorldRenderer(canvas, placeMarker);
 }

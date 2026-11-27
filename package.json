@@ -11,6 +11,7 @@
     "desktop:build": "npm --workspace @omniworld/desktop run build",
     "desktop:package": "npm --workspace @omniworld/desktop run package",
     "desktop:test": "npm --workspace @omniworld/desktop run test",
+    "desktop:test:recording-fast": "npm --workspace @omniworld/desktop run test:recording-fast",
     "desktop:test:e2e": "npm --workspace @omniworld/desktop run test:e2e",
     "desktop:verify": "npm --workspace @omniworld/desktop run verify"
   },

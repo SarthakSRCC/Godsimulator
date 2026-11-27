@@ -2,6 +2,7 @@ import { ArrowLeft, Gauge, Pause, Play, SkipForward } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { HistoricalEventSnapshot, OmniHostApi, OverlayId, ResidentSnapshot, ScenarioId, SimulationSpeed, WorldSnapshot } from "../../shared/contracts";
 import type { WorldAdapterFactory } from "../adapters/types";
+import type { CameraCommand } from "../../../../../packages/renderer/src/types";
 import { Button } from "./Button";
 import { Chronicle } from "./Chronicle";
 import { MapCanvas } from "./MapCanvas";
@@ -32,6 +33,8 @@ export function GameScreen({ scenarioId, adapterFactory, host, onBack }: GameScr
   const [worldError, setWorldError] = useState<string>();
   const [selectedResidentId, setSelectedResidentId] = useState<string>();
   const [selectedEvent, setSelectedEvent] = useState<HistoricalEventSnapshot>();
+  const [selectedLocationId, setSelectedLocationId] = useState<string>();
+  const [cameraCue, setCameraCue] = useState<{ readonly sequence: number; readonly command: CameraCommand }>();
 
   useEffect(() => {
     adapter.start(setSnapshot, setWorldError);
@@ -114,14 +117,20 @@ export function GameScreen({ scenarioId, adapterFactory, host, onBack }: GameScr
             ))}
             <code>{snapshot.branchId}</code>
           </div>
-          <MapCanvas snapshot={snapshot} selectedResidentId={selectedResidentId} selectedEvent={selectedEvent} onSelectResident={selectResident} />
+          <MapCanvas snapshot={snapshot} selectedResidentId={selectedResidentId} selectedEvent={selectedEvent} cameraCue={cameraCue} onSelectResident={selectResident} onSelectLocation={setSelectedLocationId} />
+          {selectedLocationId ? (() => {
+            const farm = snapshot.farms?.find((item) => item.id === selectedLocationId);
+            const settlement = snapshot.settlements?.find((item) => item.id === selectedLocationId || item.id === farm?.settlementId);
+            if (!farm && !settlement) return null;
+            return <div className="map-selection" role="status"><strong>{farm ? farm.id.replaceAll("-", " ") : `${settlement?.name} store`}</strong>{farm ? <span>Moisture {farm.moisture.toFixed(3)} fraction · harvest {farm.dailyHarvest.toFixed(2)} food/tick · waiting {farm.fieldInventory.toFixed(2)} food</span> : null}{settlement ? <span>{settlement.name}: rain {settlement.rainfall.toFixed(2)} mm/tick · harvest {settlement.dailyHarvest.toFixed(2)} food/tick · available {settlement.availableFood.toFixed(2)} food</span> : null}</div>;
+          })() : null}
           <Chronicle events={snapshot.events} selectedEventId={selectedEvent?.id} onSelect={selectEvent} />
         </section>
 
         <aside className="side-column" aria-label="World details">
           <ResidentInspector resident={selectedResident} />
           <ScenarioComparison snapshot={snapshot} adapter={adapter} />
-          <RecordingPanel host={host} adapter={adapter} snapshot={snapshot} selectedEvent={selectedEvent} />
+          <RecordingPanel host={host} adapter={adapter} snapshot={snapshot} selectedEvent={selectedEvent} onCameraCue={(command, sequence) => setCameraCue({ command, sequence })} />
         </aside>
       </div>
 

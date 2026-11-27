@@ -5,12 +5,15 @@ import type {
   ChronicleEvent,
   ChronicleEventType,
   CommandResult,
+  DeliveryJob,
   ExtensionBinding,
   Farm,
   Household,
   MeasurementChange,
   Point,
   Resident,
+  RidgeSite,
+  RidgeSiteId,
   Settlement,
   StepOptions,
   StepResult,
@@ -25,6 +28,11 @@ const FORMAT_VERSION = 1 as const;
 const BOUNDS = { width: 120, height: 70 } as const;
 const TICKS_PER_YEAR = 360;
 const DAILY_FOOD_PER_PERSON = 0.5;
+
+export const RIDGE_SITES: Readonly<Record<RidgeSiteId, RidgeSite>> = Object.freeze({
+  "alder-ridge": Object.freeze({ id: "alder-ridge", name: "Alder ridge", settlementId: "settlement-alder", x: 30, height: 34, halfWidth: 6 }),
+  "dunmere-ridge": Object.freeze({ id: "dunmere-ridge", name: "Dunmere ridge", settlementId: "settlement-dunmere", x: 90, height: 34, halfWidth: 6 }),
+});
 
 const HOUSEHOLD_NAMES = [
   "Morrow", "Vale", "Reed", "Thorn", "Ash", "Fen", "Wren", "Pike",
@@ -158,6 +166,7 @@ function createFarms(world: World): Farm[] {
         moisture: cell.soilMoisture,
         lastYield: 0,
         cumulativeYield: 0,
+        fieldInventory: 0,
       };
     });
   });
@@ -205,6 +214,8 @@ export function createWorld(seed: string | number): World {
     lastMoistureEventByFarm: {},
     lastProductionEventBySettlement: {},
     lastConsumptionEventBySettlement: {},
+    deliveries: [],
+    deliverySequence: 0,
   };
   createPopulation(world);
   world.farms = createFarms(world);
@@ -330,7 +341,9 @@ function updateSoilAndProduce(world: World): void {
     );
     world.lastMoistureEventByFarm[farm.id] = moistureEvent.id;
 
-    const workerIds = settlementPeople(world, settlement.id).slice(0, farm.workers);
+    const settlementFarms = world.farms.filter((item) => item.settlementId === settlement.id);
+    const farmIndex = Math.max(0, settlementFarms.findIndex((item) => item.id === farm.id));
+    const workerIds = settlementPeople(world, settlement.id).slice(farmIndex * farm.workers, (farmIndex + 1) * farm.workers);
     for (const personId of workerIds) {
       const resident = world.residents.find((item) => item.id === personId);
       if (resident) resident.activity = "farm";
@@ -340,10 +353,10 @@ function updateSoilAndProduce(world: World): void {
       return sum + (resident?.skills.farming ?? 0.5);
     }, 0) / Math.max(1, workerIds.length);
     const produced = round(farm.area * 0.09 * farm.workers * (0.18 + cell.soilMoisture) * (0.75 + skill * 0.35));
-    const beforeFood = settlement.food;
+    const beforeFieldInventory = farm.fieldInventory;
     farm.lastYield = produced;
     farm.cumulativeYield = round(farm.cumulativeYield + produced);
-    settlement.food = round(settlement.food + produced);
+    farm.fieldInventory = round(farm.fieldInventory + produced);
     settlement.foodLedger.produced = round(settlement.foodLedger.produced + produced);
     const productionEvent = recordEvent(
       world,
@@ -352,13 +365,83 @@ function updateSoilAndProduce(world: World): void {
       workerIds,
       [
         { measure: "farm yield", unit: "food", before: 0, after: produced },
-        { measure: "settlement food", unit: "food", before: beforeFood, after: settlement.food },
+        { measure: "field inventory", unit: "food", before: beforeFieldInventory, after: farm.fieldInventory },
       ],
       [moistureEvent.id],
       "simulation",
       `${farm.id} produced ${produced.toFixed(2)} food from measured soil moisture.`,
     );
     world.lastProductionEventBySettlement[settlement.id] = productionEvent.id;
+    const hasActiveDelivery = world.deliveries.some((job) => job.sourceFarmId === farm.id && job.phase !== "delivered");
+    const ownerResidentId = workerIds[0];
+    if (!hasActiveDelivery && ownerResidentId && produced > 0) {
+      world.deliverySequence += 1;
+      world.deliveries.push({
+        id: `${world.branchId}:delivery:${String(world.deliverySequence).padStart(6, "0")}`,
+        sourceFarmId: farm.id,
+        ownerResidentId,
+        amount: farm.fieldInventory,
+        destinationSettlementId: settlement.id,
+        phase: "harvest",
+        progress: 0,
+        position: { x: cell.x + 5, y: cell.y + 5 },
+        credited: false,
+      });
+    }
+  }
+}
+
+function deliveryEndpoints(world: World, job: DeliveryJob): { farm: Farm; source: Point; destination: Point; settlement: Settlement; resident: Resident } {
+  const farm = world.farms.find((item) => item.id === job.sourceFarmId);
+  const cell = farm && world.terrain.find((item) => item.id === farm.cellId);
+  const settlement = world.settlements.find((item) => item.id === job.destinationSettlementId);
+  const resident = world.residents.find((item) => item.id === job.ownerResidentId);
+  if (!farm || !cell || !settlement || !resident) throw new Error(`Broken delivery ${job.id}`);
+  return { farm, source: { x: cell.x + 5, y: cell.y + 5 }, destination: { ...settlement.position }, settlement, resident };
+}
+
+function advanceDeliveries(world: World): void {
+  for (const job of world.deliveries) {
+    if (job.phase === "delivered") continue;
+    const { farm, source, destination, settlement, resident } = deliveryEndpoints(world, job);
+    if (job.phase === "harvest") {
+      job.progress = 1;
+      job.phase = "pickup";
+      job.progress = 0;
+      job.position = source;
+      resident.position = { ...source };
+      resident.activity = "farm";
+    } else if (job.phase === "pickup") {
+      if (farm.fieldInventory + 1e-6 < job.amount) throw new Error(`Delivery ${job.id} exceeds field inventory`);
+      const before = farm.fieldInventory;
+      farm.fieldInventory = round(farm.fieldInventory - job.amount);
+      job.phase = "carry";
+      job.progress = 0;
+      resident.activity = "carry";
+      recordEvent(world, "food-picked-up", { ...source, cellId: farm.cellId, settlementId: settlement.id }, [resident.id],
+        [{ measure: "field inventory", unit: "food", before, after: farm.fieldInventory }, { measure: "carried grain", unit: "food", before: 0, after: job.amount }],
+        [world.lastProductionEventBySettlement[settlement.id] ?? ""], "simulation", `${resident.name} picked up ${job.amount.toFixed(2)} food from ${farm.id}.`);
+    } else if (job.phase === "carry") {
+      job.progress = round(Math.min(1, job.progress + 0.25));
+      job.position = { x: round(source.x + (destination.x - source.x) * job.progress, 3), y: round(source.y + (destination.y - source.y) * job.progress, 3) };
+      resident.position = { ...job.position };
+      resident.activity = "carry";
+      if (job.progress >= 1) { job.phase = "unload"; job.progress = 0; }
+    } else if (job.phase === "unload") {
+      if (job.credited) throw new Error(`Delivery ${job.id} was credited twice`);
+      const before = settlement.food;
+      settlement.food = round(settlement.food + job.amount);
+      job.credited = true;
+      job.phase = "delivered";
+      job.progress = 1;
+      job.position = destination;
+      resident.position = { ...destination };
+      resident.activity = "unload";
+      const event = recordEvent(world, "food-delivered", { ...destination, settlementId: settlement.id }, [resident.id],
+        [{ measure: "carried grain", unit: "food", before: job.amount, after: 0 }, { measure: "available food", unit: "food", before, after: settlement.food }],
+        [], "simulation", `${resident.name} unloaded ${job.amount.toFixed(2)} food into ${settlement.name}'s store.`);
+      world.lastProductionEventBySettlement[settlement.id] = event.id;
+    }
   }
 }
 
@@ -374,7 +457,7 @@ function consume(world: World): void {
     const inventoryAtRisk = settlement.food < required * 2;
     settlement.shortageDays = shortfall > 0 || inventoryAtRisk ? settlement.shortageDays + 1 : 0;
     for (const person of people) {
-      if (person.activity !== "farm") person.activity = "consume";
+      if (!world.deliveries.some((job) => job.ownerResidentId === person.id && job.phase !== "delivered") && person.activity !== "farm") person.activity = "consume";
     }
     const event = recordEvent(
       world,
@@ -422,8 +505,8 @@ function trade(world: World): void {
   donor.settlement.foodLedger.exported = round(donor.settlement.foodLedger.exported + amount);
   recipient.settlement.foodLedger.imported = round(recipient.settlement.foodLedger.imported + amount);
   const traders = [
-    ...livingResidents(world, donor.settlement.id).slice(0, 1),
-    ...livingResidents(world, recipient.settlement.id).slice(0, 1),
+    ...livingResidents(world, donor.settlement.id).filter((person) => !world.deliveries.some((job) => job.ownerResidentId === person.id && job.phase !== "delivered")).slice(0, 1),
+    ...livingResidents(world, recipient.settlement.id).filter((person) => !world.deliveries.some((job) => job.ownerResidentId === person.id && job.phase !== "delivered")).slice(0, 1),
   ];
   traders.forEach((person) => { person.activity = "trade"; });
   recordEvent(
@@ -574,6 +657,9 @@ function updateAccounting(world: World): void {
     { initial: 0, produced: 0, imported: 0, exported: 0, consumed: 0, lost: 0, current: 0 },
   );
   const expectedFood = food.initial + food.produced + food.imported - food.exported - food.consumed - food.lost;
+  food.current = round(food.current
+    + world.farms.reduce((sum, farm) => sum + farm.fieldInventory, 0)
+    + world.deliveries.filter((job) => job.phase === "carry" || job.phase === "unload").reduce((sum, job) => sum + job.amount, 0));
   const population = world.settlements.reduce(
     (total, settlement) => {
       total.initial += settlement.populationLedger.initial;
@@ -598,6 +684,7 @@ function advanceTick(world: World, extensions: ExtensionBinding<unknown>[]): voi
   world.tick += 1;
   updateWeather(world);
   updateSoilAndProduce(world);
+  advanceDeliveries(world);
   consume(world);
   trade(world);
   migrate(world);
@@ -608,16 +695,33 @@ function advanceTick(world: World, extensions: ExtensionBinding<unknown>[]): voi
   }
 }
 
-function raiseRidge(world: World, command: Extract<WorldCommand, { type: "raise-ridge" }>): void {
-  if (!Number.isFinite(command.x) || !Number.isFinite(command.height) || command.height <= 0) {
+function resolveRidge(command: Extract<WorldCommand, { type: "raise-ridge" }>): Pick<RidgeSite, "x" | "height" | "halfWidth"> {
+  if (command.siteId !== undefined) {
+    const site = RIDGE_SITES[command.siteId];
+    if (!site) throw new RangeError(`Unknown ridge site: ${String(command.siteId)}`);
+    return site;
+  }
+  if (!Number.isFinite(command.x) || !Number.isFinite(command.height) || (command.height ?? 0) <= 0) {
     throw new RangeError("Ridge x and positive height must be finite numbers");
   }
-  const halfWidth = command.halfWidth ?? 4;
-  const affected = world.terrain.filter((cell) => Math.abs(cell.x - command.x) <= halfWidth);
+  return { x: command.x!, height: command.height!, halfWidth: command.halfWidth ?? 4 };
+}
+
+/** Resolve the exact cell IDs used by both ridge preview and commit. */
+export function getRidgeFootprint(world: Pick<World, "terrain">, siteId: RidgeSiteId): string[] {
+  const site = RIDGE_SITES[siteId];
+  if (!site) throw new RangeError(`Unknown ridge site: ${String(siteId)}`);
+  return world.terrain.filter((cell) => Math.abs(cell.x - site.x) <= site.halfWidth).map((cell) => cell.id);
+}
+
+function raiseRidge(world: World, command: Extract<WorldCommand, { type: "raise-ridge" }>): void {
+  const ridge = resolveRidge(command);
+  const affectedIds = command.siteId ? new Set(getRidgeFootprint(world, command.siteId)) : undefined;
+  const affected = world.terrain.filter((cell) => affectedIds ? affectedIds.has(cell.id) : Math.abs(cell.x - ridge.x) <= ridge.halfWidth);
   if (affected.length === 0) throw new RangeError("Ridge does not intersect the world terrain grid");
   for (const cell of affected) {
     const before = cell.elevation;
-    cell.elevation = round(cell.elevation + command.height, 3);
+    cell.elevation = round(cell.elevation + ridge.height, 3);
     cell.ridge = true;
     recordEvent(
       world,
@@ -627,7 +731,7 @@ function raiseRidge(world: World, command: Extract<WorldCommand, { type: "raise-
       [{ measure: "elevation", unit: "world units", before, after: cell.elevation }],
       [],
       "player-command",
-      `A ridge raised ${cell.id} by ${command.height.toFixed(2)} units.`,
+      `A ridge raised ${cell.id} by ${ridge.height.toFixed(2)} units.`,
     );
   }
   updateWeather(world, false);
@@ -693,6 +797,8 @@ export function getSnapshot(world: World): WorldSnapshot {
     dayOfYear: world.tick % world.ticksPerYear,
     bounds: clone(world.bounds),
     terrain: clone(world.terrain),
+    farms: clone(world.farms),
+    deliveries: clone(world.deliveries),
     settlements: world.settlements.map((settlement) => ({
       id: settlement.id,
       name: settlement.name,
@@ -751,6 +857,9 @@ export function loadWorld(save: string): World {
   const expected = sha256(canonicalStringify(parsed.world));
   if (parsed.checksum !== expected) throw new Error("Living Valley save checksum mismatch");
   const world = clone(parsed.world);
+  for (const farm of world.farms) farm.fieldInventory ??= 0;
+  world.deliveries ??= [];
+  world.deliverySequence ??= 0;
   updateAccounting(world);
   return world;
 }

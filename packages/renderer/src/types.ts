@@ -7,11 +7,14 @@ export type WorldKind = "valley" | "city-comparison";
 export type ResidentActivity = "walk" | "farm" | "hammer" | "create" | "shop" | "game" | "rest";
 
 export interface TerrainCell extends Point {
+  readonly id?: string;
   readonly elevation: number;
+  readonly rainfall?: number;
   readonly moisture: number;
   readonly cropHealth: number;
   readonly biome: "meadow" | "forest" | "field" | "rock" | "urban";
   readonly ridge?: boolean;
+  readonly ridgePreview?: boolean;
 }
 
 export interface ResidentSnapshot {
@@ -23,6 +26,8 @@ export interface ResidentSnapshot {
   readonly activityProgress: number;
   readonly cityId?: string;
   readonly destination?: Point;
+  readonly activeLoad?: { readonly id: string; readonly amount: number; readonly phase: "pickup" | "carry" | "unload" };
+  readonly selected?: boolean;
 }
 
 export interface LocationSnapshot {
@@ -32,6 +37,10 @@ export interface LocationSnapshot {
   readonly position: Point;
   readonly cityId?: string;
   readonly depleted?: boolean;
+  readonly moisture?: number;
+  readonly dailyHarvest?: number;
+  readonly rainfall?: number;
+  readonly availableFood?: number;
 }
 
 export interface CitySnapshot {
@@ -57,6 +66,8 @@ export interface RendererSnapshot {
   readonly kind: WorldKind;
   readonly tick: number;
   readonly year: number;
+  /** Expected interval between live gameplay updates. Zero when paused. */
+  readonly tickIntervalMs?: number;
   readonly worldSize: { readonly width: number; readonly height: number };
   readonly terrain: readonly TerrainCell[];
   readonly residents: readonly ResidentSnapshot[];
@@ -67,6 +78,8 @@ export interface RendererSnapshot {
     readonly visible: boolean;
     readonly raised: boolean;
     readonly label: string;
+    readonly cellIds?: readonly string[];
+    readonly preview?: boolean;
   };
 }
 

@@ -1,4 +1,4 @@
-import type { OverlayId, ScenarioId, SimulationSpeed, WorldSnapshot } from "../../shared/contracts";
+import type { OverlayId, RidgeChoiceId, ScenarioId, SimulationSpeed, WorldSnapshot } from "../../shared/contracts";
 
 export interface WorldAdapter {
   readonly scenarioId: ScenarioId;
@@ -8,7 +8,10 @@ export interface WorldAdapter {
   step(): void;
   setSpeed(speed: SimulationSpeed): void;
   setOverlay(overlay: OverlayId): void;
-  raiseRidge(): void;
+  previewRidge(choice: RidgeChoiceId): void;
+  cancelRidgePreview(): void;
+  commitRidge(choice: RidgeChoiceId, checkpointId: string): void;
+  tryAnotherHistory(): void;
   saveOriginal(): void;
   reloadOriginal(): void;
   setCameraMode(mode: "automatic" | "manual"): void;

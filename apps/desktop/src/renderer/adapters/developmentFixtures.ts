@@ -207,6 +207,10 @@ export function createFixtureSnapshot(scenarioId: ScenarioId, clock: FixtureCloc
         raisedAtTick: clock.ridgeRaisedAtTick,
         baseBranchId: "branch-common-save",
         interventionBranchId: "branch-ridge-raised",
+        sites: [
+          { id: "alder-ridge", name: "Alder ridge", settlementId: "settlement-alder", cellIds: [] },
+          { id: "dunmere-ridge", name: "Dunmere ridge", settlementId: "settlement-dunmere", cellIds: [] }
+        ],
         comparison: [
           { id: "rainfall", label: "East rainfall", unit: "% baseline", value: rain, baselineValue: 72 },
           { id: "harvest", label: "Expected harvest", unit: "baskets", value: harvest, baselineValue: 84 }

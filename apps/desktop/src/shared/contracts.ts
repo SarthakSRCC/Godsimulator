@@ -51,9 +51,61 @@ export interface CitySnapshot {
 export interface RidgeSnapshot {
   readonly raised: boolean;
   readonly raisedAtTick?: number;
+  readonly choice?: RidgeChoiceId;
+  readonly checkpointId?: string;
+  readonly previewChoice?: RidgeChoiceId;
   readonly baseBranchId: string;
   readonly interventionBranchId: string;
   readonly comparison: readonly MetricSnapshot[];
+  readonly sites: readonly RidgeSiteSnapshot[];
+}
+
+export type RidgeSiteId = "alder-ridge" | "dunmere-ridge";
+export type RidgeChoiceId = RidgeSiteId | "leave-unchanged";
+
+export interface RidgeSiteSnapshot {
+  readonly id: RidgeSiteId;
+  readonly name: string;
+  readonly settlementId: string;
+  readonly cellIds: readonly string[];
+}
+
+export interface TerrainCellSnapshot extends Point {
+  readonly id: string;
+  readonly elevation: number;
+  readonly rainfall: number;
+  readonly moisture: number;
+  readonly biome: "grassland" | "woodland" | "river" | "upland";
+  readonly ridge: boolean;
+}
+
+export interface FarmSnapshot extends Point {
+  readonly id: string;
+  readonly cellId: string;
+  readonly settlementId: string;
+  readonly moisture: number;
+  readonly dailyHarvest: number;
+  readonly fieldInventory: number;
+}
+
+export interface DeliverySnapshot extends Point {
+  readonly id: string;
+  readonly sourceFarmId: string;
+  readonly ownerResidentId: string;
+  readonly ownerName: string;
+  readonly amount: number;
+  readonly destinationSettlementId: string;
+  readonly destinationName: string;
+  readonly phase: "harvest" | "pickup" | "carry" | "unload" | "delivered";
+  readonly progress: number;
+}
+
+export interface SettlementSnapshot extends Point {
+  readonly id: string;
+  readonly name: string;
+  readonly rainfall: number;
+  readonly dailyHarvest: number;
+  readonly availableFood: number;
 }
 
 export interface WorldSnapshot {
@@ -76,6 +128,12 @@ export interface WorldSnapshot {
   readonly residents: readonly ResidentSnapshot[];
   readonly events: readonly HistoricalEventSnapshot[];
   readonly metrics: readonly MetricSnapshot[];
+  readonly terrain?: readonly TerrainCellSnapshot[];
+  readonly farms?: readonly FarmSnapshot[];
+  readonly settlements?: readonly SettlementSnapshot[];
+  readonly deliveries?: readonly DeliverySnapshot[];
+  readonly worldBounds?: { readonly width: number; readonly height: number };
+  readonly wind?: Point;
   readonly cities?: readonly CitySnapshot[];
   readonly ridge?: RidgeSnapshot;
 }
@@ -87,7 +145,10 @@ export type WorkerCommand =
   | { readonly type: "step" }
   | { readonly type: "speed"; readonly speed: SimulationSpeed }
   | { readonly type: "overlay"; readonly overlay: OverlayId }
-  | { readonly type: "raise-ridge" }
+  | { readonly type: "preview-ridge"; readonly choice: RidgeChoiceId }
+  | { readonly type: "cancel-ridge-preview" }
+  | { readonly type: "commit-ridge"; readonly choice: RidgeChoiceId; readonly checkpointId: string }
+  | { readonly type: "try-another-history" }
   | { readonly type: "save-original" }
   | { readonly type: "reload-original" }
   | { readonly type: "camera"; readonly mode: "automatic" | "manual" };
@@ -130,6 +191,7 @@ export interface BookmarkInput {
 }
 
 export interface OmniHostApi {
+  readonly council?: import("./council").CouncilHost;
   readonly getRecordingState: () => Promise<RecordingState>;
   readonly startRecording: (input: StartRecordingInput) => Promise<RecordingState>;
   readonly stopRecording: () => Promise<RecordingState>;

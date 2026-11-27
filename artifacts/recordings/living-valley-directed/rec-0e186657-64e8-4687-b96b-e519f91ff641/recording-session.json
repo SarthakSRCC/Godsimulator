@@ -1,0 +1,225 @@
+{
+  "formatVersion": 1,
+  "sessionId": "rec-0e186657-64e8-4687-b96b-e519f91ff641",
+  "createdAt": "2026-11-16T19:32:32.934Z",
+  "scenarioId": "living-valley",
+  "branchId": "main",
+  "startingTick": 0,
+  "startingWorldYear": 0,
+  "recorder": "electron-capture-ffmpeg",
+  "frameRate": 5,
+  "segmentSeconds": 2,
+  "captureBounds": {
+    "x": 18,
+    "y": 149,
+    "width": 1015,
+    "height": 456
+  },
+  "segments": [
+    {
+      "ordinal": 0,
+      "path": "C:\\Users\\Sarthak\\OneDrive\\Documents\\ChatGPT\\GodSimulator\\artifacts\\recordings\\living-valley-directed\\rec-0e186657-64e8-4687-b96b-e519f91ff641\\segments\\segment-000.mp4",
+      "startMs": 0,
+      "endMs": 2000,
+      "frames": 10,
+      "status": "finalized"
+    },
+    {
+      "ordinal": 1,
+      "path": "C:\\Users\\Sarthak\\OneDrive\\Documents\\ChatGPT\\GodSimulator\\artifacts\\recordings\\living-valley-directed\\rec-0e186657-64e8-4687-b96b-e519f91ff641\\segments\\segment-001.mp4",
+      "startMs": 2000,
+      "endMs": 4000,
+      "frames": 10,
+      "status": "finalized"
+    },
+    {
+      "ordinal": 2,
+      "path": "C:\\Users\\Sarthak\\OneDrive\\Documents\\ChatGPT\\GodSimulator\\artifacts\\recordings\\living-valley-directed\\rec-0e186657-64e8-4687-b96b-e519f91ff641\\segments\\segment-002.mp4",
+      "startMs": 4000,
+      "endMs": 6000,
+      "frames": 10,
+      "status": "finalized"
+    },
+    {
+      "ordinal": 3,
+      "path": "C:\\Users\\Sarthak\\OneDrive\\Documents\\ChatGPT\\GodSimulator\\artifacts\\recordings\\living-valley-directed\\rec-0e186657-64e8-4687-b96b-e519f91ff641\\segments\\segment-003.mp4",
+      "startMs": 6000,
+      "endMs": 8000,
+      "frames": 10,
+      "status": "finalized"
+    },
+    {
+      "ordinal": 4,
+      "path": "C:\\Users\\Sarthak\\OneDrive\\Documents\\ChatGPT\\GodSimulator\\artifacts\\recordings\\living-valley-directed\\rec-0e186657-64e8-4687-b96b-e519f91ff641\\segments\\segment-004.mp4",
+      "startMs": 8000,
+      "endMs": 10000,
+      "frames": 10,
+      "status": "finalized"
+    },
+    {
+      "ordinal": 5,
+      "path": "C:\\Users\\Sarthak\\OneDrive\\Documents\\ChatGPT\\GodSimulator\\artifacts\\recordings\\living-valley-directed\\rec-0e186657-64e8-4687-b96b-e519f91ff641\\segments\\segment-005.mp4",
+      "startMs": 10000,
+      "endMs": 12000,
+      "frames": 10,
+      "status": "finalized"
+    },
+    {
+      "ordinal": 6,
+      "path": "C:\\Users\\Sarthak\\OneDrive\\Documents\\ChatGPT\\GodSimulator\\artifacts\\recordings\\living-valley-directed\\rec-0e186657-64e8-4687-b96b-e519f91ff641\\segments\\segment-006.mp4",
+      "startMs": 12000,
+      "endMs": 14000,
+      "frames": 10,
+      "status": "finalized"
+    },
+    {
+      "ordinal": 7,
+      "path": "C:\\Users\\Sarthak\\OneDrive\\Documents\\ChatGPT\\GodSimulator\\artifacts\\recordings\\living-valley-directed\\rec-0e186657-64e8-4687-b96b-e519f91ff641\\segments\\segment-007.mp4",
+      "startMs": 14000,
+      "endMs": 16000,
+      "frames": 10,
+      "status": "finalized"
+    },
+    {
+      "ordinal": 8,
+      "path": "C:\\Users\\Sarthak\\OneDrive\\Documents\\ChatGPT\\GodSimulator\\artifacts\\recordings\\living-valley-directed\\rec-0e186657-64e8-4687-b96b-e519f91ff641\\segments\\segment-008.mp4",
+      "startMs": 16000,
+      "endMs": 18000,
+      "frames": 10,
+      "status": "finalized"
+    },
+    {
+      "ordinal": 9,
+      "path": "C:\\Users\\Sarthak\\OneDrive\\Documents\\ChatGPT\\GodSimulator\\artifacts\\recordings\\living-valley-directed\\rec-0e186657-64e8-4687-b96b-e519f91ff641\\segments\\segment-009.mp4",
+      "startMs": 18000,
+      "endMs": 20000,
+      "frames": 10,
+      "status": "finalized"
+    },
+    {
+      "ordinal": 10,
+      "path": "C:\\Users\\Sarthak\\OneDrive\\Documents\\ChatGPT\\GodSimulator\\artifacts\\recordings\\living-valley-directed\\rec-0e186657-64e8-4687-b96b-e519f91ff641\\segments\\segment-010.mp4",
+      "startMs": 20000,
+      "endMs": 22000,
+      "frames": 10,
+      "status": "finalized"
+    },
+    {
+      "ordinal": 11,
+      "path": "C:\\Users\\Sarthak\\OneDrive\\Documents\\ChatGPT\\GodSimulator\\artifacts\\recordings\\living-valley-directed\\rec-0e186657-64e8-4687-b96b-e519f91ff641\\segments\\segment-011.mp4",
+      "startMs": 22000,
+      "endMs": 24000,
+      "frames": 10,
+      "status": "finalized"
+    },
+    {
+      "ordinal": 12,
+      "path": "C:\\Users\\Sarthak\\OneDrive\\Documents\\ChatGPT\\GodSimulator\\artifacts\\recordings\\living-valley-directed\\rec-0e186657-64e8-4687-b96b-e519f91ff641\\segments\\segment-012.mp4",
+      "startMs": 24000,
+      "endMs": 26000,
+      "frames": 10,
+      "status": "finalized"
+    },
+    {
+      "ordinal": 13,
+      "path": "C:\\Users\\Sarthak\\OneDrive\\Documents\\ChatGPT\\GodSimulator\\artifacts\\recordings\\living-valley-directed\\rec-0e186657-64e8-4687-b96b-e519f91ff641\\segments\\segment-013.mp4",
+      "startMs": 26000,
+      "endMs": 28000,
+      "frames": 10,
+      "status": "finalized"
+    },
+    {
+      "ordinal": 14,
+      "path": "C:\\Users\\Sarthak\\OneDrive\\Documents\\ChatGPT\\GodSimulator\\artifacts\\recordings\\living-valley-directed\\rec-0e186657-64e8-4687-b96b-e519f91ff641\\segments\\segment-014.mp4",
+      "startMs": 28000,
+      "endMs": 29400,
+      "frames": 7,
+      "status": "finalized"
+    }
+  ],
+  "bookmarks": [
+    {
+      "id": "bookmark-aff7b3b2-14c8-4848-9c4e-537f48b89c92",
+      "createdAt": "2026-11-16T19:32:33.237Z",
+      "presentationMilliseconds": 195,
+      "tick": 0,
+      "worldYear": 0,
+      "note": "Establishing view — Living Valley",
+      "sourceFrame": 0,
+      "mediaMilliseconds": 0
+    },
+    {
+      "id": "bookmark-5a3daf74-8231-42ce-b505-a0d64dc7ca2e",
+      "createdAt": "2026-11-16T19:32:37.204Z",
+      "presentationMilliseconds": 4162,
+      "tick": 8,
+      "worldYear": 0,
+      "note": "Alder field — harvest source",
+      "sourceFrame": 19,
+      "mediaMilliseconds": 4000
+    },
+    {
+      "id": "bookmark-30b8d062-bdb7-430d-b70b-56745fe6886f",
+      "createdAt": "2026-11-16T19:32:41.208Z",
+      "presentationMilliseconds": 8166,
+      "tick": 16,
+      "worldYear": 0,
+      "note": "Anya Morrow — grain in transit",
+      "sourceFrame": 38,
+      "mediaMilliseconds": 8000
+    },
+    {
+      "id": "bookmark-02d56fe8-097e-418a-b914-464a47f5d9a1",
+      "createdAt": "2026-11-16T19:32:45.237Z",
+      "presentationMilliseconds": 12195,
+      "tick": 24,
+      "worldYear": 0,
+      "note": "Alder store — delivery destination",
+      "sourceFrame": 57,
+      "mediaMilliseconds": 12000
+    },
+    {
+      "id": "bookmark-470eb1c7-a1e0-41f1-8f46-d1e676de5136",
+      "createdAt": "2026-11-16T19:32:49.236Z",
+      "presentationMilliseconds": 16194,
+      "tick": 32,
+      "worldYear": 0,
+      "note": "Dunmere field — rainfall and harvest",
+      "sourceFrame": 74,
+      "mediaMilliseconds": 16000
+    },
+    {
+      "id": "bookmark-8a4cc6b5-ce8e-4686-8a1e-15af187b2cfb",
+      "createdAt": "2026-11-16T19:32:53.269Z",
+      "presentationMilliseconds": 20227,
+      "tick": 39,
+      "worldYear": 0,
+      "note": "Dunmere store — available food",
+      "sourceFrame": 91,
+      "mediaMilliseconds": 20200
+    },
+    {
+      "id": "bookmark-d4d0ef89-7e4c-4a6a-98fb-970b2267b833",
+      "createdAt": "2026-11-16T19:32:57.703Z",
+      "presentationMilliseconds": 24661,
+      "tick": 46,
+      "worldYear": 0,
+      "note": "Final valley comparison",
+      "sourceFrame": 109,
+      "mediaMilliseconds": 24600
+    }
+  ],
+  "recoveryNotes": [],
+  "durationMs": 29332,
+  "stoppedAt": "2026-11-16T19:33:02.374Z",
+  "masterPath": "C:\\Users\\Sarthak\\OneDrive\\Documents\\ChatGPT\\GodSimulator\\artifacts\\recordings\\living-valley-directed\\rec-0e186657-64e8-4687-b96b-e519f91ff641\\master.mp4",
+  "highlightPaths": [
+    "C:\\Users\\Sarthak\\OneDrive\\Documents\\ChatGPT\\GodSimulator\\artifacts\\recordings\\living-valley-directed\\rec-0e186657-64e8-4687-b96b-e519f91ff641\\highlight-01.mp4",
+    "C:\\Users\\Sarthak\\OneDrive\\Documents\\ChatGPT\\GodSimulator\\artifacts\\recordings\\living-valley-directed\\rec-0e186657-64e8-4687-b96b-e519f91ff641\\highlight-02.mp4",
+    "C:\\Users\\Sarthak\\OneDrive\\Documents\\ChatGPT\\GodSimulator\\artifacts\\recordings\\living-valley-directed\\rec-0e186657-64e8-4687-b96b-e519f91ff641\\highlight-03.mp4",
+    "C:\\Users\\Sarthak\\OneDrive\\Documents\\ChatGPT\\GodSimulator\\artifacts\\recordings\\living-valley-directed\\rec-0e186657-64e8-4687-b96b-e519f91ff641\\highlight-04.mp4",
+    "C:\\Users\\Sarthak\\OneDrive\\Documents\\ChatGPT\\GodSimulator\\artifacts\\recordings\\living-valley-directed\\rec-0e186657-64e8-4687-b96b-e519f91ff641\\highlight-05.mp4",
+    "C:\\Users\\Sarthak\\OneDrive\\Documents\\ChatGPT\\GodSimulator\\artifacts\\recordings\\living-valley-directed\\rec-0e186657-64e8-4687-b96b-e519f91ff641\\highlight-06.mp4",
+    "C:\\Users\\Sarthak\\OneDrive\\Documents\\ChatGPT\\GodSimulator\\artifacts\\recordings\\living-valley-directed\\rec-0e186657-64e8-4687-b96b-e519f91ff641\\highlight-07.mp4"
+  ]
+}

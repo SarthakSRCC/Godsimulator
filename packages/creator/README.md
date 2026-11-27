@@ -19,4 +19,4 @@ npm run demo
 
 The full demo encodes 125 seconds at 1080p60, crosses the 60- and 120-second segment boundaries, submits visible and off-camera events, exercises manual takeover, exports media and extracts stills at 0.5, 60.1 and 120.1 seconds. The quick demo uses the same path at lower resolution and short boundaries. Output is written beneath `.demo-output/<session>/` and is ignored locally.
 
-The demo is not a ten-hour endurance test. The ten-hour target, low-disk behavior, audio joins, GPU encoder fallback, and app-shutdown-during-export remain long-run/integration targets.
+The demo is not a wall-clock endurance test. The normal gate uses a five-minute packaged recording plus fault injection. Longer burn-ins are optional diagnostics. Low-disk behavior, audio joins, GPU encoder fallback, and app-shutdown-during-export remain integration targets.
